@@ -23,7 +23,7 @@ export class Gesture {
     // 線: 折り返しまでがまっすぐなら「ひとこすり」
     const corner = len > step * 1.5 && (vx * dx + vy * dy) / (len * d) < (this.loose ? 0.45 : 0.2);
     if (corner || len > U * 0.45) {
-      const straight = len / Math.max(1, this.path) > 0.86, ang = Math.atan2(vy, vx);
+      const straight = len / Math.max(1, this.path) > (this.loose ? 0.93 : 0.86), ang = Math.atan2(vy, vx);
       if (straight && len > U * 0.06) {
         const C = this.chords, n = C.length, side = n ? Math.sign(Math.sin(ang - C[n - 1].a)) : 0; C.push({ a: ang, side, l: len, x: (this.p[0] + this.c[0]) / 2, y: (this.p[1] + this.c[1]) / 2 }); if (C.length > 4) C.shift(); const m = C.length, k = C[m - 1], j = C[m - 2], i = C[m - 3];
         if (m >= 4 && axis(k.a, j.a) > 0.5 && axis(j.a, i.a) > 0.5 && k.side !== j.side && axis(k.a, i.a) < 0.6) { this.chords = C.slice(this.loose ? -2 : -1); this.emit('zig'); }
