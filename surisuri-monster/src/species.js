@@ -1,7 +1,7 @@
 // 育て方（のばす・ふとく・かたく・毛・みがく・ためる）の組み合わせで決まる「系統」と、系統ごとに生えるパーツ
 import * as THREE from 'three';
 import { makeSkin } from './skin.js';
-import { wingGeo } from './creature.js';
+import { dragonHead, dragonWing } from './dragon.js';
 
 export const PARTS = ['head', 'arm', 'leg', 'tail'];
 // ang: バトルでその部位の攻撃が出る、こする向き（度。0=よこ 90=たて -45=／ 45=＼）
@@ -14,8 +14,8 @@ export const PART = {
 export const STYLE = { long: 'ながく', wide: 'ふとく', tap: 'かたく', zig: 'けをはやす', circ: 'みがく', hold: 'ためる' };
 // r: 育て方のレシピ（重み）。いちばん近い系統になる。atk / hp / spd はとくいな能力
 export const SPECIES = {
-  egg: { name: 'たまご', r: {}, f: [], move: 'すりすり ラッシュ' },
-  dragon: { name: 'ドラゴン', r: { tap: 1, wide: 1 }, f: ['horns', 'wings', 'claws', 'spikes', 'flame'], move: 'ドラゴン ノヴァ', atk: 1.15, hp: 1.1 },
+  egg: { name: 'あかちゃん', r: {}, f: [], move: 'すりすり ラッシュ' },
+  dragon: { name: 'ドラゴン', r: { tap: 1, wide: 1 }, f: ['dhead', 'wings', 'claws', 'feet', 'spikes'], move: 'ドラゴン ノヴァ', atk: 1.15, hp: 1.1 },
   mecha: { name: 'メカ', r: { tap: 1, circ: 1 }, f: ['antenna', 'bolts', 'cannon', 'visor'], move: 'ギガ キャノン', hp: 1.25 },
   bug: { name: 'ムシ', r: { tap: 1, long: 1 }, f: ['feelers', 'jaws', 'sting', 'feet'], move: 'どくばり れんだ', spd: 1.2 },
   golem: { name: 'ゴーレム', r: { tap: 1 }, f: ['rocks', 'fists'], move: 'メガトン ラッシュ', hp: 1.3 },
@@ -56,7 +56,7 @@ export class Features {
     this.bone = makeSkin({ a: '#b79d6e', b: '#f4e6c4', bump: 0.35, r0: 0.25, r1: 0.5, scale: 1.2, coat: 0.4, crackDark: 0.1 });
     this.steel = makeSkin({ a: '#4b5563', b: '#9aa7b6', bump: 0.08, r0: 0.2, r1: 0.4, metal: 1, crackDark: 0, env: 1.3 });
     this.fire = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 1.5, 0.25) }); this.neon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 3.4, 4.6) }); this.holy = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.3, 4.6) });
-    this.skin = new THREE.MeshPhysicalMaterial({ color: '#a33a1e', roughness: 0.45, side: THREE.DoubleSide, clearcoat: 0.3 });
+    this.skin = new THREE.MeshPhysicalMaterial({ color: '#a33a1e', roughness: 0.45, side: THREE.DoubleSide, clearcoat: 0.3, vertexColors: true });
     const B = this.bone, M = this.steel, near = (x, y, z) => clay.nearest(x, y, z), hv = (a, b) => clay.headVert(a, b);
     // lean: 生える向きを法線からどれだけこの方向へ寄せるか
     const add = (f, geo, mat, anchor, lean, k, part, size = 1, o = {}) => { const g = new THREE.Group(), list = Array.isArray(geo) ? geo : [[geo, mat]]; for (const [ge, ma, p] of list) { const m = new THREE.Mesh(ge, ma); m.castShadow = true; if (p) m.position.set(...p); g.add(m); } clay.mesh.add(g); this.items.push({ f, g, anchor, lean: new THREE.Vector3(...lean).normalize(), k, part, size, s: 0, ...o }); return g; };
@@ -68,7 +68,7 @@ export class Features {
       add('ears', ear, clay.lidMat, hv(0.75, s * 1.6), [s * 0.35, 1, 0], 0.6, 'head', 1.15);
       const aR = () => (s > 0 ? clay.tips.armR : clay.tips.armL), lR = () => (s > 0 ? clay.tips.legR : clay.tips.legL);
       for (const j of [-1, 0, 1]) { add('claws', claw, B, aR, [s * 0.8, j * 0.45, 0.75], 0.75, 'arm', 1.1); add('feet', claw, B, lR, [s * 0.1 + j * 0.4, -0.15, 1], 0.9, 'leg', 1); }
-      const w = wingGeo(), wg = new THREE.Group(), bm = new THREE.Mesh(w.bone, B), sm = new THREE.Mesh(w.skin, this.skin); bm.castShadow = sm.castShadow = true; wg.add(bm, sm); clay.mesh.add(wg);
+      const w = (this._w ||= dragonWing()), wg = new THREE.Group(), bm = new THREE.Mesh(w.bone, B), sm = new THREE.Mesh(w.skin, this.skin); bm.castShadow = sm.castShadow = true; wg.add(bm, sm); clay.mesh.add(wg);
       this.items.push({ f: 'wings', g: wg, anchor: near(s * 0.4, 0.3, -0.85), wing: s, part: 'arm', size: 0.95, s: 0 });
       const fw = featherWing(); fw.userData.parts.forEach((m) => (m.material = clay.lidMat)); clay.mesh.add(fw); this.items.push({ f: 'fwings', g: fw, anchor: near(s * 0.5, 0.3, -0.8), wing: s, part: 'arm', size: 1.15, s: 0 });
       // 機械
@@ -81,6 +81,7 @@ export class Features {
       add('jaws', curved(0.08, 0.42, 0.18), B, hv(1.95, s * 0.5), [s * 0.35, -0.35, 1], 0.9, 'head', 1, { keep: 0 });
       add('rocks', rock, clay.lidMat, clay.limbVert('arm', 0.2, 0, s), [s * 0.4, 1, 0], 0.5, 'arm', 1.25); add('rocks', rock, clay.lidMat, clay.limbVert('arm', 0.5, 0, s), [0, 1, 0], 0.3, 'arm', 0.7); add('rocks', rock, clay.lidMat, hv(0.4, s * 1.4), [0, 1, 0], 0.4, 'head', 0.75);
     }
+    this.dh = dragonHead(clay.lidMat, B); clay.mesh.add(this.dh); this.items.push({ f: 'dhead', g: this.dh, head: 1, part: 'head', size: 1, s: 0 });
     add('visor', [[rest(new THREE.TorusGeometry(0.47, 0.055, 10, 40, 2.5).rotateZ(0.32).rotateX(Math.PI / 2)), this.neon, [0, 0, 0]]], null, hv(0.9, 0), [0, 1, 0], 1, 'head', 1, { visor: 1 });
     add('horn', uni, B, hv(0.72, 0), [0, 0.8, 0.7], 0.6, 'head');
     add('beak', [[rest(new THREE.ConeGeometry(0.2, 0.55, 4, 1).rotateY(0.785).scale(1.1, 1, 0.75)), B, [0, 0.16, 0]]], null, hv(1.78, 0), [0, -0.12, 1], 0.95, 'head', 1.25);
@@ -91,14 +92,15 @@ export class Features {
     add('halo', [[rest(new THREE.TorusGeometry(0.42, 0.04, 10, 48).rotateX(Math.PI / 2)), this.holy, [0, 0.35, 0]]], null, hv(0.02, 0), [0, 1, 0], 1, 'head', 1, { keep: 1 });
     for (let i = 0; i < 3; i++) { add('orbs', sph(0.13), this.holy, near(0, 0, 1), [0, 1, 0], 1, 'tail', 1, { orb: i }); add('bubbles', sph(0.16), clay.lidMat, near(0, 0, 1), [0, 1, 0], 1, 'tail', 1, { orb: i + 0.5 }); }
   }
-  set(species) { const C = this.clay; this.on = new Set(SPECIES[species].f); C.jaw = this.on.has('jaw') ? 1.75 : this.on.has('beak') ? 0.01 : 1; C.fistT = this.on.has('fists') ? 1 : 0; C.boxT = species === 'mecha' ? 1 : species === 'golem' ? 0.4 : 0; C.mat.userData.u.uWob.value = species === 'slime' ? 0.03 : 0; }
+  set(species) { const C = this.clay; this.on = new Set(SPECIES[species].f); C.jaw = this.on.has('jaw') ? 1.75 : this.on.has('beak') ? 0.01 : 1; C.fistT = this.on.has('fists') ? 1 : 0; C.drT = species === 'dragon' ? 1 : 0; this.big = species === 'dragon' ? 1.2 : 0.85; C.boxT = species === 'mecha' ? 1 : species === 'golem' ? 0.4 : 0; C.mat.userData.u.uWob.value = species === 'slime' ? 0.03 : 0; }
   update(dt, t, lv, flap) {
     for (const it of this.items) {
       const target = this.on.has(it.f) ? it.size * (0.85 + Math.min(0.55, (lv[it.part] || 0) * 0.05)) : 0;
       it.s += (target - it.s) * (1 - Math.exp(-dt * 9)); it.g.visible = it.s > 0.02; if (!it.g.visible) continue;
       if (it.orb !== undefined) { const a = t * 1.6 + it.orb * 2.094; it.g.position.set(Math.cos(a) * 1.25, 0.25 + Math.sin(t * 2 + it.orb * 2) * 0.25, Math.sin(a) * 1.25); it.g.scale.setScalar(it.s); continue; }
+      if (it.head) { const C = this.clay, L = C.limb.head; it.g.position.copy(C.headC); it.g.position.y -= 0.3 * L; it.g.position.z += 0.6 * L; it.g.scale.setScalar(Math.min(1, it.s * 1.15) * C.headR * 2.1); it.g.rotation.set(0.06 + L * 0.25 + Math.sin(t * 1.7) * 0.025, Math.sin(t * 0.9) * 0.09, 0); it.g.userData.jaw.rotation.x = 0.1 + C.mouthOpen * 0.5 + Math.sin(t * 1.7) * 0.03; continue; }
       const i = typeof it.anchor === 'function' ? it.anchor() : it.anchor; this.clay.anchor(i, v, n);
-      if (it.wing) { it.g.position.copy(v); it.g.scale.set(it.s * it.wing, it.s, it.s); it.g.rotation.set(0, it.wing * (Math.sin(t * 4) * 0.25 + flap * 0.8), it.wing * Math.sin(t * 4) * 0.12); continue; }
+      if (it.wing) { it.g.position.copy(v); { const k = it.s * (it.f === 'wings' ? this.big || 1 : 1); it.g.scale.set(k * it.wing, k, k); } it.g.rotation.set(0, it.wing * (Math.sin(t * 4) * 0.25 + flap * 0.8), it.wing * Math.sin(t * 4) * 0.12); continue; }
       if (it.visor) { const h = 1 + 0.42 * this.clay.g.head; it.g.position.set(0, v.y - 0.06 * h, v.z - 0.44 * h); it.g.scale.setScalar(it.s > 0.5 ? h * 1.08 : it.s); continue; }
       if (it.keep) { it.g.position.copy(v); it.g.scale.setScalar(it.s); it.g.quaternion.identity(); continue; }
       n.lerp(it.lean, it.k).normalize(); it.g.position.copy(v).addScaledVector(n, -0.06); it.g.quaternion.copy(q.setFromUnitVectors(up, n)); it.g.scale.setScalar(it.s);

@@ -147,3 +147,8 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 #how b { letter-spacing: -.04em; }
 @media (orientation: landscape) { #near { display: grid; } #near span { min-width: 120px; justify-items: start; } } @media (orientation: landscape) and (max-height: 520px) { #near span:nth-child(3) { display: none; } #near em { font-size: 10px; } }
 @media (orientation: landscape) and (max-height: 520px) { #who { left: 176px; } #near span { min-width: 96px; } }
+#sculpt.egg #parts, #sculpt.egg .row, #sculpt.egg #guide, #sculpt.egg .lv, #sculpt.egg #how em, #sculpt.egg #clock, #sculpt.egg #shape { visibility: hidden; }
+#sculpt.egg #how .star { box-shadow: none; }
+@media (orientation: portrait) { #near { position: fixed; left: 0; right: 0; bottom: calc(var(--sb) + 258px); justify-content: center; } } @media (orientation: portrait) and (min-width: 700px) { #near { bottom: calc(var(--sb) + 300px); } }
+@media (orientation: portrait) and (max-width: 699px) { #who { top: calc(var(--st) + 14px); left: 176px; right: auto; justify-items: start; gap: 0; } #who #shape { font-size: 19px; } #who .lv { display: grid; gap: 0; font-size: 13px; } #who .lv b { font-size: 18px; } }
+@media (orientation: portrait) and (max-width: 699px) { #who #shape { font-size: 16px; } }

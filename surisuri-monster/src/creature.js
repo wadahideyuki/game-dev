@@ -11,9 +11,9 @@ export function n3(x, y, z) {
     L(L(h3(a, b, c + 1), h3(a + 1, b, c + 1), u), L(h3(a, b + 1, c + 1), h3(a + 1, b + 1, c + 1), u), v), w);
 }
 // 部品: E = 楕円体, C = 太さの変わるカプセル, M = 左右対称コピー
-const E = (c, r, col) => ({ c, r: Array.isArray(r) ? r : [r, r, r], col });
-const C = (a, b, ra, rb, col) => ({ a, b, ra, rb, col });
-const M = (...ps) => ps.flatMap((p) => [p, p.c ? { ...p, c: [-p.c[0], p.c[1], p.c[2]] } : { ...p, a: [-p.a[0], p.a[1], p.a[2]], b: [-p.b[0], p.b[1], p.b[2]] }]);
+export const E = (c, r, col) => ({ c, r: Array.isArray(r) ? r : [r, r, r], col });
+export const C = (a, b, ra, rb, col) => ({ a, b, ra, rb, col });
+export const M = (...ps) => ps.flatMap((p) => [p, p.c ? { ...p, c: [-p.c[0], p.c[1], p.c[2]] } : { ...p, a: [-p.a[0], p.a[1], p.a[2]], b: [-p.b[0], p.b[1], p.b[2]] }]);
 function dist(p, x, y, z) {
   if (p.c) {
     const a = x - p.c[0], b = y - p.c[1], c = z - p.c[2], r = p.r;
@@ -120,7 +120,7 @@ export function makeEye(r, color, lidMat, angry = 0.3) {
   g.userData.lid(1, 0);
   return g;
 }
-const toothMat = new THREE.MeshPhysicalMaterial({ color: '#f3e8cf', roughness: 0.35, clearcoat: 0.6 });
+export const toothMat = new THREE.MeshPhysicalMaterial({ color: '#f3e8cf', roughness: 0.35, clearcoat: 0.6 });
 export function makeMouth(r) {
   const g = new THREE.Group();
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshStandardMaterial({ color: '#2a0508', roughness: 0.35 }));

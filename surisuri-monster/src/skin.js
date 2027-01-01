@@ -76,7 +76,7 @@ export function makeSkin(params = {}, opt = {}) {
     uA: { value: col(p.a) }, uB: { value: col(p.b) }, uC: { value: col(p.crack) }, uRim: { value: col(p.rim) },
     uScale: { value: p.scale }, uBump: { value: p.bump }, uCD: { value: p.crackDark },
     uR: { value: new THREE.Vector2(p.r0, p.r1) }, uRainbow: { value: p.rainbow }, uStar: { value: p.star },
-    uFlash: { value: new THREE.Color(0, 0, 0) }, uWob: { value: opt.wobble ?? 0 }, uBend: { value: new THREE.Vector3() }, uL1: { value: new THREE.Vector4() }, uL2: { value: new THREE.Vector2() }, uHard: { value: 0 }, uPanel: { value: 0 },
+    uFlash: { value: new THREE.Color(0, 0, 0) }, uWob: { value: opt.wobble ?? 0 }, uBend: { value: new THREE.Vector3() }, uL1: { value: new THREE.Vector4() }, uL2: { value: new THREE.Vector2() }, uHard: { value: 0 }, uPanel: { value: 0 }, uBelly: { value: 0 },
   };
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
@@ -101,7 +101,7 @@ export function makeSkin(params = {}, opt = {}) {
         varying vec3 vRest; varying vec3 vRN;
         uniform mat3 normalMatrix;
         uniform sampler2D uN; uniform float uT,uScale,uBump,uCD,uRainbow,uStar;
-        uniform vec3 uA,uB,uC,uRim,uFlash; uniform vec2 uR; uniform float uHard,uPanel; float sScale,sSeam;
+        uniform vec3 uA,uB,uC,uRim,uFlash; uniform vec2 uR; uniform float uHard,uPanel,uBelly; float sScale,sSeam;
         float sH,sK; vec3 sG;`)
       .replace('#include <color_fragment>', `
         vec3 bw = pow(abs(normalize(vRN)), vec3(4.)); bw /= (bw.x+bw.y+bw.z);
@@ -115,16 +115,17 @@ export function makeSkin(params = {}, opt = {}) {
         diffuseColor.rgb = mix(uA,uB,mixv) * mix(1.-uCD, 1., smoothstep(.02,.35,sK));
         // かたさ: ウロコもよう / 機械: パネルの継ぎ目
         sScale = 1.; sSeam = 0.;
-        if (uHard > .01) { float a = texture2D(uN, vRest.zy*.5).a*bw.x + texture2D(uN, vRest.xz*.5+.2).a*bw.y + texture2D(uN, vRest.xy*.5+.6).a*bw.z; sScale = smoothstep(.03,.42,a); diffuseColor.rgb *= mix(1., .28+.85*sScale, uHard); }
+        if (uHard > .01) { float a = texture2D(uN, vRest.zy*.95).a*bw.x + texture2D(uN, vRest.xz*.95+.2).a*bw.y + texture2D(uN, vRest.xy*.95+.6).a*bw.z; sScale = smoothstep(.0,.62,a);
+          if (uBelly > .01) { float b = smoothstep(.27,.19,abs(vRest.x))*smoothstep(.2,.3,vRest.z)*smoothstep(-.44,-.36,vRest.y)*smoothstep(1.,.85,vRest.y)*uBelly; float r = fract(vRest.y*6.5 + vRest.x*vRest.x*3.); float pl = smoothstep(0.,.16,r)*(.62+.38*r); sScale = mix(sScale, pl, b); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.45 + vec3(.42,.3,.14), b*.8); } diffuseColor.rgb *= mix(1., .34+.8*sScale, uHard); }
         if (uPanel > .01) { vec3 g = abs(fract(vRest*1.55+.5)-.5); vec3 l = smoothstep(.0,.035,g); float ln = mix(1.,l.x,1.-bw.x)*mix(1.,l.y,1.-bw.y)*mix(1.,l.z,1.-bw.z); sSeam = (1.-ln)*uPanel; diffuseColor.rgb *= 1.-.85*sSeam; }
         #ifdef USE_COLOR
           diffuseColor.rgb *= vColor.rgb;
         #endif`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uR.x,uR.y,mixv);`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uR.x,uR.y,mixv); roughnessFactor = mix(roughnessFactor, .95, uHard*(1.-smoothstep(.0,.9,sScale)));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 gV = normalMatrix * sG;
         normal = normalize(normal - uBump*(gV - dot(gV,normal)*normal));
-        if (uHard > .01) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(sScale), hy = dFdy(sScale); vec3 r1 = cross(dy,normal), r2 = cross(normal,dx); float det = dot(dx,r1); vec3 gr = sign(det)*(hx*r1+hy*r2); normal = normalize(abs(det)*normal - .035*uHard*gr); }`)
+        if (uHard > .01) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(sScale), hy = dFdy(sScale); vec3 r1 = cross(dy,normal), r2 = cross(normal,dx); float det = dot(dx,r1); vec3 gr = sign(det)*(hx*r1+hy*r2); normal = normalize(abs(det)*normal - (.012*uHard)*gr); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)),0.,1.), 2.5);
         totalEmissiveRadiance += uC * pow(1.-smoothstep(.0,.3,sK), 1.5) * (.75+.35*sin(uT*3.+sH*18.));
@@ -152,7 +153,7 @@ export function lerpSkin(m, params, k, st) {
     p.r0 *= 1 - 0.75 * st.shine; p.r1 *= 1 - 0.7 * st.shine; p.coat = Math.max(p.coat, st.shine); p.env *= 1 + 0.3 * st.shine; p.bump *= 1 - 0.5 * st.shine;
     if (st.mecha) { const g = new THREE.Color('#8fa0b3'); p.a = new THREE.Color(p.a).lerp(g, 0.45).multiplyScalar(0.7); p.b = new THREE.Color(p.b).lerp(g, 0.45); p.metal = 1; p.r0 = 0.2; p.r1 = 0.4; p.bump = 0.08; p.crackDark = 0; }
     p.rim = new THREE.Color(p.rim).lerp(new THREE.Color('#a06bff'), st.aura * 0.75);
-    u.uHard.value = L(u.uHard.value, st.mecha ? 0 : st.hard, k); u.uPanel.value = L(u.uPanel.value, st.mecha ? 1 : 0, k);
+    u.uHard.value = L(u.uHard.value, st.mecha ? 0 : st.hard, k); u.uPanel.value = L(u.uPanel.value, st.mecha ? 1 : 0, k); u.uBelly.value = L(u.uBelly.value, st.dragon && m.userData.body ? 1 : 0, k);
   }
   u.uA.value.lerp(col(p.a), k); u.uB.value.lerp(col(p.b), k);
   u.uC.value.lerp(col(p.crack).multiplyScalar(p.glow ?? 1), k); u.uRim.value.lerp(col(p.rim), k);
