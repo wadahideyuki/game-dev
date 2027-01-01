@@ -52,6 +52,7 @@ export const sfx = {
   brk() { noise({ d: 0.35, g: 0.5, f: 6000, to: 400 }); [0, 7, 12].forEach((n, i) => tone(hz(n + 7), { t: i * 0.04, d: 0.3, g: 0.13, type: 'triangle' })); },
   orb(i) { tone(hz(PENTA[i % 5] + 12 * Math.floor(i / 5)), { d: 0.18, g: 0.14, type: 'triangle' }); },
   strike(p, i, big) { const f = { arm: 190, leg: 150, tail: 120, head: 95 }[p]; noise({ d: big ? 0.2 : 0.09, g: big ? 0.55 : 0.36, f: big ? 3800 : 2600, to: 220 }); tone(f + (i % 6) * 9, { d: big ? 0.26 : 0.12, g: big ? 0.65 : 0.42, to: 40 }); },
+  tele(n) { if (n === 'U') { tone(95, { d: 0.5, g: 0.35, type: 'sawtooth', to: 55, a: 0.05 }); noise({ d: 0.45, g: 0.25, f: 250, q: 2 }); } else { const k = n === 'L' ? 10 : 3; tone(hz(k), { d: 0.12, g: 0.16, type: 'square' }); tone(hz(k), { t: 0.14, d: 0.12, g: 0.16, type: 'square' }); } },
   warn() { tone(hz(3), { d: 0.12, g: 0.16, type: 'square' }); tone(hz(3), { t: 0.16, d: 0.12, g: 0.16, type: 'square' }); },
   now() { tone(hz(19), { d: 0.14, g: 0.2, type: 'triangle' }); },
   roar(b) { tone(b ? 75 : 130, { d: b ? 1.1 : 0.6, g: 0.4, type: 'sawtooth', to: b ? 42 : 70, a: 0.06 }); noise({ d: b ? 1.1 : 0.6, g: 0.35, f: 400, to: 150, q: 3 }); },

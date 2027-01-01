@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -53,7 +53,7 @@
     <div class="name"><b id="eName"></b><small id="eWeak"></small></div>
     <div class="bar hp foe" id="eHp"><u></u><i></i></div>
   </div>
-  <div id="warn"><svg viewBox="0 0 260 200"><g class="lr"><path d="M70 60L10 100l60 40v-24h30V84H70z"/><path d="M190 60l60 40-60 40v-24h-30V84h30z"/></g><path class="u" d="M130 5l48 62h-28v50h-40V67H82z"/></svg><b id="wt"></b></div>
+  <div id="warn"><svg viewBox="0 0 260 200"><g class="lr"><path class="la" d="M130 52L50 100l80 48v-28h60V80h-60z"/><path class="ra" d="M130 52l80 48-80 48v-28H70V80h60z"/><path class="x" d="M190 60l60 40-60 40v-24h-30V84h30z"/></g><path class="u" d="M130 5l48 62h-28v50h-40V67H82z"/></svg><b id="wt"></b></div>
   <div id="mark"><div id="mline"><svg viewBox="-100 -30 200 60"><path class="g line" d="M-96 0l30-22v13H66v-13L96 0 66 22V9H-66v13z"/><path class="g s zig" d="M-84 26L-48-26-12 26 24-26 60 26 88-20"/><g class="g circ"><path class="s" d="M6-46a46 46 0 1 1-41 24"/><path d="M-58-18l22-30 14 34z"/></g><g class="g tap"><circle class="s" r="44"/><circle r="17"/></g><g class="g hold"><circle class="s" r="46"/><circle id="hold" r="42"/></g></svg></div><b id="mname"></b><span id="mpip"></span></div>
   <div id="combo"></div>
   <div class="bot col">
@@ -85,6 +85,6 @@ addEventListener('error', function (e) {
   l.firstChild.textContent = /WebGL/.test(e.message) ? 'この ブラウザは 3Dに たいおうして いません' : 'よみこみに しっぱいしました';
 }, true);
 </script>
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
