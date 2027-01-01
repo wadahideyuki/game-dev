@@ -163,3 +163,7 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 @media (min-width: 700px) and (min-height: 600px) { #ctr { max-width: 560px; } #ctr b { font-size: 42px; } #ctr.big b { font-size: 52px; } }
 @media (orientation: landscape) and (max-height: 520px) { #ctr b, #ctr.big b { font-size: 24px; } }
 .n.fl { font-size: 26px; color: #fff; animation-duration: .6s; } @media (min-width: 700px) and (min-height: 600px) { .n.fl { font-size: 38px; } }
+
+#guide .l { width: 130px; left: -65px; height: 11px; top: -6px; } #guide .l::before, #guide .l::after { content: ''; position: absolute; top: 50%; border: 12px solid transparent; transform: translateY(-50%); } #guide .l::after { left: 100%; border-left-color: var(--sky); } #guide .l::before { right: 100%; border-right-color: var(--sky); }
+#how em { letter-spacing: -.05em; }
+@media (orientation: portrait) and (max-width: 699px) { #who { left: 16px !important; right: auto !important; top: calc(var(--st) + 146px) !important; justify-items: start !important; } }

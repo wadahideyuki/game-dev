@@ -61,7 +61,7 @@ export class Clay {
   buildLimb(p) { // 中心線・太さ・断面の向きをまとめて計算しておく
     const g = this.g[p], ln = 1 + 0.42 * this.st[p], th = 1 - 0.34 * this.st[p], R = REGION[p], c = (this._c ||= Array.from({ length: LUT + 1 }, () => new THREE.Vector3())), T = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), L = this.lut;
     for (let i = 0; i <= LUT; i++) { const t = i / LUT;
-      if (p === 'arm') { const l = (0.34 + 0.95 * g) * ln * (1 - 0.15 * this.ch); c[i].set(0.46 + l * (t * 0.95 - t * t * 0.28), 0.16 - l * (0.12 * t + 0.34 * t * t), 0.06 + l * 0.42 * t * t); if (this.dr) { const D = this.dr; c[i].x += D * (0.12 - 0.16 * t * t) * (1 + g * 0.3); c[i].y += D * (0.1 - 0.16 * t); c[i].z += D * 0.3 * t * t * (1 + g); } }
+      if (p === 'arm') { const l = (0.34 + 0.95 * g) * ln * (1 - 0.15 * this.ch); c[i].set(0.46 + l * (t * 0.95 - t * t * 0.28), 0.16 - l * (0.12 * t + 0.34 * t * t) * (1 - 0.75 * this.ch), 0.06 + l * 0.42 * t * t); if (this.dr) { const D = this.dr; c[i].x += D * (0.12 - 0.16 * t * t) * (1 + g * 0.3); c[i].y += D * (0.1 - 0.16 * t); c[i].z += D * 0.3 * t * t * (1 + g); } }
       else if (p === 'leg') { const l = (0.36 + 0.62 * g) * ln * (1 + 0.34 * this.dr) * (1 + 0.12 * this.ch); c[i].set(0.28 + 0.1 * t + 0.05 * g, -0.45 - l * t, 0.02 + 0.1 * Math.sin(t * 3.14) * g + this.dr * (0.3 * Math.sin(t * 3.6) * (1 - t * 0.55) + 0.05)); if (this.dr) c[i].x += this.dr * 0.09; }
       else { const l = (0.42 + 1.5 * g) * ln * (1 + 0.28 * this.dr); c[i].set(0, -0.28 + l * (-0.12 * Math.sin(t * 3.14) + 0.62 * t * t * t), -0.36 - l * (t - 0.24 * t * t * t)); } }
     for (let i = 0; i <= LUT; i++) { const t = i / LUT; T.subVectors(c[Math.min(LUT, i + 1)], c[Math.max(0, i - 1)]).normalize();
