@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { uTime, lerpSkin, makeSkin, MATS } from './skin.js';
 import { Clay } from './clay.js';
 import { FOES, buildFoe } from './creature.js';
+import { SHAPES, PATHS, Ink } from './shape.js';
 import { buildWorld, Fx } from './world.js';
 import { PARTS, GROW, PART, STYLE, SPECIES, speciesOf, rank, missing, Features } from './species.js';
 import { Gesture, TECH } from './gesture.js';
@@ -242,21 +243,23 @@ const P = { id: null, x: 0, y: 0, px: 0, py: 0, onClay: false, depth: V(0, 0, 0)
 const castRay = (x, y) => { ndc.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(ndc, cam); return ray.ray; };
 function localRay(x, y) { clay.mesh.updateWorldMatrix(true, false); inv.copy(clay.mesh.matrixWorld).invert(); const r = castRay(x, y).clone().applyMatrix4(inv); r.direction.normalize(); return r; }
 const ges = new Gesture((t, a) => { if (Egg.on) eggGesture(t, a); else if (mode === 'battle') (t === 'line' ? strike(a) : tech(t)); else if (mode === 'sculpt') train(t, a); });
+const ink = new Ink(), US = () => Math.min(innerWidth, innerHeight, 700);
 function freshStroke() { Object.assign(P, { sx: P.x, sy: P.y, t: 0, still: 0, dodged: false, rev: 0, dist: 0, acc: 0 }); P.dir.set(0, 0); ges.loose = mode === 'sculpt'; ges.reset(P.x, P.y); }
 canvas.addEventListener('pointerdown', (e) => {
   au.unlock(); if (P.id !== null) return; P.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {}
-  P.x = P.px = e.clientX; P.y = P.py = e.clientY; P.onClay = false; P.part = null; freshStroke();
+  P.x = P.px = e.clientX; P.y = P.py = e.clientY; P.onClay = false; P.part = null; freshStroke(); ink.start(P.x, P.y); drawInk();
   if (mode === 'sculpt' && S.on) { const i = clay.pick(localRay(P.x, P.y)); if (i >= 0) { P.onClay = true; P.depth.fromArray(clay.pos, i * 3); } }
 });
-canvas.addEventListener('pointermove', (e) => { if (e.pointerId === P.id) { P.x = e.clientX; P.y = e.clientY; } });
+canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== P.id) return; if (mode === 'battle') { for (const c of e.getCoalescedEvents?.() || []) ink.add(c.clientX, c.clientY, US()); ink.add(e.clientX, e.clientY, US()); } P.x = e.clientX; P.y = e.clientY; });
 const up = (e) => {
   if (e.pointerId !== P.id) return; const quick = P.t < 0.3, dx = P.x - P.sx, dy = P.y - P.sy;
   if (Egg.on && quick && P.dist < 12) { eggStyle('tap', 0.045); crackEgg(0.045); au.sfx.strike('arm', 1, false); }
   if (mode === 'sculpt' && S.on && P.onClay && quick && !ges.moved) tapClay();
+  if (mode === 'battle' && B.on && B.rush <= 0 && !P.dodged) { const k = ink.end(now, US()); drawInk(); if (k) { B.charge = 0; P.id = null; shape(k); return; } if (ink.last && ink.last.t === now && !threat()) { const { a, b } = ink.last, q = Math.abs(b[1] - a[1]) / (Math.abs(b[0] - a[0]) + 1); if (q > 0.4 && q < 2.5) { P.id = null; return; } } } else ink.cancel(); /* ななめの1本目は「ばつ」の途中かもしれないので、よけない */
   if (mode === 'battle' && B.on && B.charge > 0) { const c = B.charge; B.charge = 0; if (c >= 1) tech('hold'); } else if (mode === 'battle' && B.on && !P.dodged) { if (quick && P.rev === 0 && Math.hypot(dx, dy) > flick()) dodge(dx, dy); else if (quick && P.dist < 12) tech('tap'); }
   P.id = null;
 };
-canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', (e) => { if (e.pointerId === P.id) P.id = null; });
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', (e) => { if (e.pointerId === P.id) { P.id = null; ink.cancel(); drawInk(); } });
 addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('#zukan, #waza, #pick')) e.preventDefault(); }, { passive: false });
 const flick = () => Math.max(30, Math.min(innerWidth, innerHeight) * 0.085);
 
@@ -398,15 +401,17 @@ function dodge(dx, dy) {
 }
 // --- 光る線（こする向きの指示）---
 // 状況でマークが変わる: ふだん→線 / 敵の攻撃のあと→ぐるぐる / 弱ってきた→タップ / 一度だけ属性の技を教える
-const TUT = [['line', 3, 'この むきに こすれ！'], ['zig', 1, 'ギザギザで いなずま！'], ['circ', 1, 'ぐるぐるで たつまき！'], ['tap', 5, 'トントン れんだ！'], ['hold', 1, 'ながく おして はなすと ビーム！']];
+const TUT = [['line', 3, 'この むきに こすれ！'], ['zig', 1, 'ギザギザで いなずま！'], ['circ', 1, 'ぐるぐるで たつまき！'], ['cross', 1, 'ばつを かいて クロス！'], ['tri', 1, 'さんかくを かいて おおわざ！'], ['tap', 5, 'トントン れんだ！'], ['hold', 1, 'ながく おして はなすと ビーム！']];
 const isWeak = () => B.eHp < B.eMax * 0.3;
 const elText = () => `${foe.el}には ${TECH[foe.elT].move}！`;
 function newMark() {
   const st = G.stage, tm = (k, need, say) => { B.mk = { k, p: null, a: 0, n: 0, need, spin: 0, say }; drawMark(true); };
   if (B.tut >= 0) { const t = TUT[B.tut]; if (t[0] === 'line') { B.mk = { k: 'line', p: 'arm', a: 0, n: 0, need: t[1], spin: 0, say: t[2] }; drawMark(true); } else tm(...t); return; }
   if (isWeak()) return tm('tap', 8, 'よわったら れんだで とどめ！');
-  if (B.open > 0) return tm('circ', 1, 'よけたら ぐるぐる！');
+  const sh = (hard) => { const ks = Object.keys(SHAPES).slice(0, st < 2 ? 1 : st < 4 ? 2 : st < 7 ? 3 : 4), k = hard ? ks[ks.length - 1] : ks[Math.floor(Math.random() * ks.length)]; B.lastSh = B.brk; tm(k, 1, SHAPES[k].how); B.mk.life = 6; };
+  if (B.open > 0) return sh(B.stun > 0);
   if (B.brk >= 1 && !B.elSaid) { B.elSaid = 1; return tm(foe.elT, foe.elT === 'hold' ? 1 : 2, elText()); }
+  if (B.brk % 3 === 2 && B.lastSh !== B.brk) return sh(false);
   const opts = PARTS.filter((p) => p !== B.mk?.p); let p = opts[Math.floor(Math.random() * opts.length)]; if (Math.random() < 0.35 && foe.def.weak !== B.mk?.p) p = foe.def.weak;
   B.mk = { k: 'line', p, a: AX(p), need: st < 2 ? 4 : 5, n: 0, spin: st >= 3 && Math.random() < Math.min(0.6, 0.2 + st * 0.05) ? (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.min(0.5, st * 0.04)) : 0 }; drawMark(true);
 }
@@ -420,14 +425,15 @@ function drawMark(pop) {
 }
 // 画面下の技アイコン: いま効く技が光る
 function drawTips() {
-  const good = { zig: 0, circ: 0, tap: 0, hold: 0, line: 0 }; if (B.on && !B.over) { good[foe.elT] = 1; if (B.open > 0) good.circ = 2; if (isWeak()) good.tap = 2; }
+  const good = { zig: 0, circ: 0, tap: 0, hold: 0, line: 0 }; if (B.on && !B.over) { good[foe.elT] = 1; if (isWeak()) good.tap = 2; }
+  for (const e of $('shapes').children) { const k = e.dataset.g; e.classList.toggle('hot', B.mk?.k === k); e.classList.toggle('tired', B.lastT === k && B.rep >= 2); }
   for (const e of $('tips').children) { const g = good[e.dataset.g]; e.classList.toggle('el', g === 1); e.classList.toggle('hot', g === 2); e.classList.toggle('tired', B.lastT === e.dataset.g && B.rep >= 2); }
 }
 // 練習中だけ、指のお手本を動かす
 function drawDemo(on) {
   const d = $('demo'), v = on && B.tut >= 0 && P.id === null; d.style.display = v ? 'block' : 'none'; $('skip').style.display = B.on && B.tut >= 0 ? 'block' : 'none'; if (!v) return;
   const t = now, k = B.mk.k, tri = (u) => { u = ((u % 1) + 1) % 1; return u < 0.5 ? u * 4 - 1 : 3 - u * 4; }; let x = 0, y = 0, z = 1;
-  if (k === 'line') x = Math.sin(t * 9) * 60; else if (k === 'zig') { x = tri(t * 0.4) * 90; y = tri(t * 2) * 32; } else if (k === 'circ') { x = Math.cos(t * 7) * 48; y = Math.sin(t * 7) * 48; } else if (k === 'tap') z = 1 - Math.max(0, Math.sin(t * 20)) * 0.22; else z = t % 1.5 < 1.1 ? 0.8 : 1.12;
+  if (k === 'line') x = Math.sin(t * 9) * 60; else if (k === 'zig') { x = tri(t * 0.4) * 90; y = tri(t * 2) * 32; } else if (SHAPES[k]) { const L = PATHS[k], q = ((t * 0.55) % 1) * L.length, c = L[Math.floor(q)], f = (q % 1) * (c.length - 1), i = Math.floor(f), u = f - i; x = lerp(c[i][0], c[i + 1][0], u) * 80; y = lerp(c[i][1], c[i + 1][1], u) * 80; } else if (k === 'circ') { x = Math.cos(t * 7) * 48; y = Math.sin(t * 7) * 48; } else if (k === 'tap') z = 1 - Math.max(0, Math.sin(t * 20)) * 0.22; else z = t % 1.5 < 1.1 ? 0.8 : 1.12;
   d.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
 }
 function endTut() { B.tut = -1; save.tut = 1; store(); B.brk = 0; B.told = {}; B.elSaid = 0; B.next = 2; B.open = 0; B.eHp = B.eMax; B.rep = 0; B.combo = 0; hudBattle(); call('ほんばん スタート！', '#ffd23c', 1.2, 'てきの うごきを みて よけろ！'); newMark(); }
@@ -438,8 +444,10 @@ function strike(ang) {
   if (!B.on || B.over || (B.dg && !inAir()) || B.hurt > 0 || B.rush > 0) return; B.last = 0;
   if (B.eng < 0.72 || B.cool > 0) return; // まず飛び込む
   const m = B.mk, free = B.stun > 0, ok = free || (m && m.k === 'line' && !threat() && axisDiff(ang, m.a) < 0.46), p = ok && !free ? m.p : nearPart(ang), s = style(p), lv = B.lv[p], weak = p === foe.def.weak;
-  B.cool = (B.cad * (s > 0 ? 1 - 0.3 * s : 1)); swing(p, false); const c = foeC(); c.x += (Math.random() - 0.5) * 0.7; c.y += (Math.random() - 0.5) * foe.height * 0.35; c.z += 0.9; const a = ang, base = B.atk * (0.85 + 0.1 * lv) * (1 + Math.max(0, -s) * 0.35) * (weak ? 1.5 : 1);
+  B.cool = (B.cad * (s > 0 ? 1 - 0.3 * s : 1)); swing(p, false); const c = foeC(); c.x += (Math.random() - 0.5) * 0.7; c.y += (Math.random() - 0.5) * foe.height * 0.35; c.z += 0.9; const a = ang, base = B.atk * (0.68 + 0.08 * lv) * (1 + Math.max(0, -s) * 0.35) * (weak ? 1.5 : 1);
   if (!ok) { // 向きが違う: はじかれる
+    if (ink.live && !ink.rub) return; // 形を描いているところかもしれない
+    if (m && SHAPES[m.k] && !threat()) { au.sfx.strike(p, 0, false); fx.slash(c, '#ffb070', a, 2, cam); damage(ctrMul() * base * 0.4, 'sm'); return; }
     if (threat() || (m && m.k !== 'line')) { au.sfx.strike(p, 0, false); fx.slash(c, '#ffb070', a, 1.8, cam); damage(base * 0.08, 'sm'); return; } // いまは別の技のチャンス
     B.miss++; B.combo = 0; $('combo').textContent = ''; au.sfx.clang(); fx.spark(c, '#cfd8e6', 9, 5, 0.09, 0.3, 8); foeS.sqV += 2; B.next -= 0.16; damage(base * 0.06, 'gd'); if (B.miss % 5 === 0) { B.next = 0; num(foeC(), 'はんげき！', 'bad'); } if (B.miss % 3 === 0) num(foeC().add(V(0, foe.height * 0.5, 0)), 'カキン！', 'gd'); return;
   }
@@ -452,20 +460,35 @@ function strike(ang) {
   if (B.gauge >= 1) startRush();
 }
 function breakMark(c, col) { au.sfx.brk(); if (B.tut >= 0) { fx.ring(c, col, 3, 0.3, false, cam); num(heroC().add(V(0, 1.3, 0)), 'できた！', 'tx'); B.gauge = 0; B.mk = null; if (++B.tut >= TUT.length) endTut(); else newMark(); return; } fx.ring(c, col, 3, 0.3, false, cam); B.brk++; if (B.brk % 4 === 0 && !isWeak()) { cancelFoe(); B.stun = 1.5; B.next = 0.5; flash(0.3, '#ffe9a8'); call('ダウン！', '#ffd23c', 0.9, 'いまだ！ すきに こすれ！'); } newMark(); }
+// --- 形を描く大技: 時間がかかる形ほど大ダメージ ---
+function drawInk() { const on = mode === 'battle' && B.on && ink.live && !ink.rub && B.rush <= 0 && ink.len > 30, e = $('ink'); e.style.display = on ? 'block' : 'none'; if (on) e.lastElementChild.setAttribute('points', ink.pts.map((p) => p.map(Math.round).join()).join(' ')); }
+const stamps = [], stampGeo = {};
+function stamp(k, hit) { // 描いた形が光って敵にぶつかる
+  const g = (stampGeo[k] ||= PATHS[k].flatMap((path) => path.slice(1).flatMap((b, i) => { const a = path[i], A = V(a[0], -a[1], 0), q = V(b[0], -b[1], 0); return [new THREE.TubeGeometry(new THREE.LineCurve3(A, q), 1, 0.085, 8), new THREE.SphereGeometry(0.085, 8, 6).translate(q.x, q.y, 0)]; }))), G3 = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(SHAPES[k].color).multiplyScalar(2.4), transparent: true }); for (const x of g) G3.add(new THREE.Mesh(x, m)); scene.add(G3); stamps.push({ G3, m, t: 0, hit });
+}
+function stepStamps(dt) { for (let i = stamps.length; i--; ) { const s = stamps[i]; s.t += dt; const k = Math.min(1, s.t / 0.26), e = k * k, z = Math.max(0, (s.t - 0.26) / 0.3), c = foeC(); c.z += 1.1; s.G3.position.lerpVectors(heroC().add(V(0, 0.9, 0.3)), c, e); s.G3.scale.setScalar(lerp(0.35, 1.5, e) * (1 + z * 1.1)); s.G3.lookAt(cam.position); s.G3.rotateZ((1 - e) * 5); s.m.opacity = 1 - z; if (k >= 1 && s.hit) { s.hit(); s.hit = null; } if (z >= 1) { scene.remove(s.G3); s.m.dispose(); stamps.splice(i, 1); } } }
+function shape(k) {
+  if (!B.on || B.over || B.rush > 0 || B.hurt > 0 || (B.dg && !inAir())) return; const T = SHAPES[k], m = B.mk, hit = m && m.k === k && !threat(); hint(''); B.miss = 0; B.last = 0; B.combo++;
+  B.rep = B.lastT === k ? B.rep + 1 : 0; B.lastT = k; const tired = Math.max(0.35, 0.75 ** B.rep), avg = PARTS.reduce((s, p) => s + B.lv[p], 0) / 4;
+  const v = B.atk * T.v * (1 + 0.118 * avg) * (hit ? 1.25 : 1) * tired * (threat() ? 0.4 : 1) * Math.max(1, ctrMul()) * (1 + Math.min(0.6, B.combo * 0.012)), big = T.v > 5; if (hit) m.n++;
+  call(T.move + '！', T.color, 0.9); au.sfx.charge(k === 'star' ? 3 : 2); swing(k === 'sq' ? 'leg' : k === 'star' ? 'head' : 'arm', true);
+  stamp(k, () => { if (!B.on || B.over) return; const c = foeC(); c.z += 0.9; au.sfx.hit(big ? 3 : 2); if (k === 'star' || k === 'sq') au.sfx.boom(); shake = Math.max(shake, 0.2 + T.v * 0.035); punch = 1; hitstop(0.05 + T.v * 0.006); buzz(30 + T.v * 6); if (big) flash(0.12 + T.v * 0.022, T.color); fx.spark(c, T.color, 30 + T.v * 11, 5 + T.v * 0.5, 0.2, 0.7, 4); fx.ring(c, T.color, 2 + T.v * 0.35, 0.4, false, cam); foeS.kx += 0.2 + T.v * 0.1;
+    if (tired < 0.6) num(c.clone().add(V(0, 0.9, 0)), 'おなじ わざは きかなくなる！', 'tip'); B.gauge += hit ? 0.03 : 0; damage(v, 'big'); if (B.over) return; if (hit && B.mk === m) { B.open = 0; breakMark(c, T.color); } if (B.gauge >= 1) startRush(); });
+}
 // --- わざ: タップ・ギザギザ・ぐるぐる・長おし ---
 function tech(t) {
   if (!B.on || B.over || (B.dg && !inAir()) || B.hurt > 0) return; if (B.rush > 0) { flurry(); return; }
   const T = TECH[t], lv = techLv(t), m = B.mk, hit = m && m.k === t && !threat(), c = foeC(); c.z += 0.9; B.last = t === 'hold' ? 9 : 0; hint(''); B.miss = 0;
   if (t === 'tap') { if (B.eng < 0.6) return; swing('arm', false); }
-  B.combo++; const fin = hit && ++m.n >= m.need, el = foe.elT === t, hot = (t === 'circ' && B.open > 0) || (t === 'tap' && isWeak()); let v;
+  B.combo++; const fin = hit && ++m.n >= m.need, el = foe.elT === t, hot = t === 'tap' && isWeak(); let v;
   if (t !== 'tap') { B.rep = B.lastT === t ? B.rep + 1 : 0; B.lastT = t; }
-  const tired = t === 'tap' ? 1 : Math.max(0.3, 0.7 ** B.rep), k = (hit ? 1.4 : 0.7) * (el ? (hot && t === 'circ' ? 1.5 : 1.9) : 1) * (hot ? (t === 'circ' ? 1.2 : 2) : 1) * tired * (B.stun > 0 ? 1.25 : 1) * (threat() ? 0.25 : 1);
+  const tired = t === 'tap' ? 1 : Math.max(0.3, 0.7 ** B.rep), k = (hit ? 1.4 : 0.7) * (el ? (B.ctr > 0 ? 1.5 : 1.9) : 1) * (hot ? 2 : 1) * tired * (B.stun > 0 ? 1.25 : 1) * (threat() ? 0.25 : 1);
   if (tired < 0.6) num(foeC().add(V(0, foe.height * 0.6, 0)), 'おなじ わざは きかなくなる！', 'tip'); else if (el || (hot && t !== 'tap')) num(foeC().add(V(0, foe.height * 0.6, 0)), hot ? 'チャンス！' : 'よわてん！', 'wk');
-  if (t === 'tap') { v = B.atk * (0.55 + 0.07 * lv); au.sfx.strike('arm', B.combo, fin); c.x += (Math.random() - 0.5) * 0.9; c.y += (Math.random() - 0.5) * 0.9; fx.spark(c, T.color, 12, 4.5, 0.13, 0.35, 5); fx.ring(c, T.color, 1, 0.18, false, cam); hitstop(0.02); }
+  if (t === 'tap') { v = B.atk * (0.4 + 0.055 * lv); au.sfx.strike('arm', B.combo, fin); c.x += (Math.random() - 0.5) * 0.9; c.y += (Math.random() - 0.5) * 0.9; fx.spark(c, T.color, 12, 4.5, 0.13, 0.35, 5); fx.ring(c, T.color, 1, 0.18, false, cam); hitstop(0.02); }
   else {
     v = B.atk * (2.3 + 0.28 * lv); num(heroC().add(V(0, 1, 0)), T.move + '！', 'tx'); shake = Math.max(shake, 0.35); punch = Math.max(punch, 0.5); buzz(35); hitstop(0.05);
     if (t === 'zig') { swing('head', true); au.sfx.counter(); flash(0.28, '#fff6b0'); for (let i = 0; i < 3 + Math.min(4, lv); i++) setTimeout(() => bolt(foeC().add(V((Math.random() - 0.5) * 1.6, 0, 0.5))), i * 60); }
-    if (t === 'circ') { v *= 0.85; /* カウンターの倍率と重なるので、ほかの技より控えめ */ swing('tail', true); B.spin = 12.566; au.sfx.swing(); for (let i = 0; i < 90; i++) { const a = i * 0.42, r = 0.35 + i * 0.014, p = V(foeS.pos.x + Math.cos(a) * r, 0.1 + i * 0.032, foeS.pos.z + Math.sin(a) * r); fx.spark(p, T.color, 1, 1.2, 0.24, 0.8, -1); } fx.ring(V(c.x, 0.08, c.z - 0.9), T.color, 4, 0.5, true); foeS.sqV += 9; }
+    if (t === 'circ') { v *= 1.3; /* 2周ぶんの手間 */ swing('tail', true); B.spin = 12.566; au.sfx.swing(); for (let i = 0; i < 90; i++) { const a = i * 0.42, r = 0.35 + i * 0.014, p = V(foeS.pos.x + Math.cos(a) * r, 0.1 + i * 0.032, foeS.pos.z + Math.sin(a) * r); fx.spark(p, T.color, 1, 1.2, 0.24, 0.8, -1); } fx.ring(V(c.x, 0.08, c.z - 0.9), T.color, 4, 0.5, true); foeS.sqV += 9; }
     if (t === 'hold') { au.sfx.boom(); flash(0.3, '#d9c2ff'); clay.mouthOpen = 1; beam.t = 0; beam.w = 0.5 + Math.min(0.6, lv * 0.08); B.recoil = 0.5; v *= 1.35; fx.spark(c, T.color, 90, 8, 0.22, 0.7, 3); fx.ring(c, T.color, 4, 0.45, false, cam); }
   }
   B.gauge += fin ? 0.02 : 0; foeS.kx += t === 'tap' ? 0.08 : 0.5; const co = $('combo'); co.textContent = B.combo > 2 ? B.combo + ' コンボ' : '';
@@ -526,6 +549,7 @@ function impact(need, at) {
     hudBattle(); return false;
   }
   const guard = g && g.dir === 'back', v = Math.round(B.hitP * (guard ? B.ag.guard : 1) * (0.9 + Math.random() * 0.2)); B.pHp -= v; num(heroC(), v, 'bad'); if (guard) num(heroC().add(V(0, 0.7, 0)), 'ガード！', 'tx');
+  if (ink.drawing) num(heroC().add(V(0, 1.4, 0)), 'とぎれた！', 'bad'); ink.cancel(); drawInk();
   B.got = 1; B.ctr = 0; B.gauge = Math.max(0, B.gauge - 0.15); B.combo = 0; $('combo').textContent = ''; B.hurt = guard ? 0.2 : 0.5; B.eng = 0; B.last = 9; au.sfx.hurt(); shake = guard ? 0.25 : 0.55; hitstop(0.08); heroS.sqV -= 9; heroS.jig.z += 0.5; buzz(70); fx.spark(at || heroC(), '#ff6a3a', 36, 6, 0.18, 0.5, 6);
   const q = $('vig'); q.style.transition = 'none'; q.style.opacity = guard ? 0.4 : 0.85; q.offsetWidth; q.style.transition = 'opacity .5s'; q.style.opacity = 0; hudBattle(); if (B.pHp <= 0) lose(); else if (!guard) num(heroC().add(V(0, 1.1, 0)), { S: 'よこが せいかい', U: 'ジャンプが せいかい' }[need], 'tip'); return true;
 }
@@ -547,8 +571,8 @@ const handPos = () => V(foeS.pos.x, foe.height * 0.95, foeS.pos.z + 0.6); // 両
 const shotGeo = new THREE.IcosahedronGeometry(0.3, 3);
 function stepFoe(dt) {
   const h = foeS.home;
-  if (B.stun > 0) { B.stun -= dt; foeS.lean = Math.sin(now * 9) * 0.12; foeS.red = 0; if (Math.random() < 0.3) fx.spark(foeC().add(V(0, foe.height * 0.55, 0)), '#ffe9a8', 1, 1.5, 0.12, 0.5, 0); return; }
-  if (B.st === 'idle') { if (B.tut < 0) B.next -= dt; foeS.pos.lerp(tmp.copy(h), 1 - Math.exp(-dt * 8)); if (B.next <= 0 && B.rush <= 0) telegraph(); return; }
+  if (B.stun > 0) { B.stun -= dt * drawSlow(); foeS.lean = Math.sin(now * 9) * 0.12; foeS.red = 0; if (Math.random() < 0.3) fx.spark(foeC().add(V(0, foe.height * 0.55, 0)), '#ffe9a8', 1, 1.5, 0.12, 0.5, 0); return; }
+  if (B.st === 'idle') { if (B.tut < 0) B.next -= dt * drawSlow(); foeS.pos.lerp(tmp.copy(h), 1 - Math.exp(-dt * 8)); if (B.next <= 0 && B.rush <= 0) telegraph(); return; }
   if (B.st === 'tele') {
     B.tele -= dt; placeWarn(); const k = 1 - B.tele / B.teleM, e = Math.min(1, k * 3.2), sh = Math.sin(now * 55) * 0.025 * k;
     if (B.need === 'U') { foeS.crouch = lerp(foeS.crouch, 0.4, 0.2); foeS.arms = lerp(foeS.arms, -0.7, 0.16); foeS.pos.x = h.x + sh; if (Math.random() < 0.5) fx.spark(V(foeS.pos.x + (Math.random() - 0.5) * 2.4, 0.08, foeS.pos.z + 0.4), '#d09a68', 1, 1.6, 0.2, 0.5, 3, 1); }
@@ -583,10 +607,12 @@ function stepHero(dt) {
   heroS.pos.y += Math.sin(Math.min(1, B.hop * 2) * Math.PI * 0.5) * B.hop * 1.1; B.recoil = Math.max(0, (B.recoil || 0) - dt); heroS.pos.z += B.recoil * 0.8; if (B.hurt > 0) heroS.pos.z += Math.sin((B.hurt / 0.5) * Math.PI) * 0.8;
   heroS.yaw = FACE + B.yaw + B.spin; heroS.tilt = B.tiltV + (B.eng - (B.pe || 0)) * 2 - (B.hurt > 0 ? 0.5 * B.hurt : 0); B.pe = B.eng; heroS.roll = roll;
 }
+// 形を描いている間は、敵の動きとカウンターの残り時間がゆっくりになる
+const drawSlow = () => (ink.drawing && P.id !== null ? 0.35 : 1);
 function stepBattle(dt) {
-  if (B.over) return; B.t += dt; B.slowHud = (B.slowHud || 0) + dt;
+  if (B.over) { ink.cancel(); drawInk(); return; } if (ink.live) { ink.t += dt; drawInk(); } stepStamps(dt); B.t += dt; B.slowHud = (B.slowHud || 0) + dt;
   if (B.rush > 0) { B.rush -= dt; hudBattle(); if (B.rush <= 0) endRush(); }
-  if (B.over) return; stepHero(dt); stepFoe(dt); if (B.ctr > 0) { if (!threat()) B.ctr -= dt; $('ctrB').style.transform = `scaleX(${clamp(B.ctr / B.ctrM, 0, 1)})`; if (Math.random() < 0.5) fx.spark(heroC().add(V((Math.random() - 0.5) * 1.2, -0.4, (Math.random() - 0.5) * 1.2)), '#ffd23c', 1, 0.6, 0.15, 0.6, -2, 1); if (B.ctr <= 0) $('ctr').style.display = 'none'; } else $('ctr').style.display = 'none'; if (B.open > 0 && !threat()) { B.open -= dt; if (B.open <= 0 && B.mk?.k === 'circ' && B.mk.say?.startsWith('よけたら')) newMark(); } if (B.mk) { const m = B.mk; if (m.spin && !threat() && B.stun <= 0) { m.a += m.spin * dt; m.p = nearPart(m.a); } drawMark(); }
+  if (B.over) return; stepHero(dt); stepFoe(dt); if (B.ctr > 0) { if (!threat()) B.ctr -= dt * drawSlow(); $('ctrB').style.transform = `scaleX(${clamp(B.ctr / B.ctrM, 0, 1)})`; if (Math.random() < 0.5) fx.spark(heroC().add(V((Math.random() - 0.5) * 1.2, -0.4, (Math.random() - 0.5) * 1.2)), '#ffd23c', 1, 0.6, 0.15, 0.6, -2, 1); if (B.ctr <= 0) $('ctr').style.display = 'none'; } else $('ctr').style.display = 'none'; if (B.open > 0 && !threat()) { B.open -= dt * drawSlow(); } if (B.mk?.life && !threat() && (B.mk.life -= dt) <= 0) { B.lastSh = B.brk; B.open = 0; newMark(); } if (B.mk) { const m = B.mk; if (m.spin && !threat() && B.stun <= 0) { m.a += m.spin * dt; m.p = nearPart(m.a); } drawMark(); }
 }
 async function kill() {
   B.over = true; B.on = false; cancelFoe(); hint(''); au.rub(0); const c = foeC(), g = foe.def.glow; B.rush = 0; B.gauge = Math.min(0.5, B.gauge);
@@ -720,6 +746,6 @@ function loop(t) {
 }
 goTitle(); tick(0.016); draw();
 document.fonts?.ready.then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); });
-if (DEV) window.G = { FOES, spawnFoe, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
+if (DEV) window.G = { ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
 if (!DEV) requestAnimationFrame((t) => { last = t; loop(t + 1); });
 addEventListener('resize', () => { if (mode === 'battle') setCam(...battleCam(), 3); else if (mode === 'sculpt') setCam(...sculptCam(), 3.5); else if (mode === 'title') setCam(...titleCam(), 2); });

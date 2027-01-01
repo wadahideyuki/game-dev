@@ -19,7 +19,8 @@ export class Gesture {
     // 円: 同じ向きに曲がり続けて一周し、ちゃんと丸いこと
     if (this.h !== null) { const t = Math.atan2(Math.sin(a - this.h), Math.cos(a - this.h)); if (Math.abs(t) > 1.9 || (this.turn * t < 0 && Math.abs(t) > 0.5)) this.newLoop(); else this.turn += t; }
     this.h = a; this.peri += d; this.area += (this.p[0] * y - x * this.p[1]) / 2; if (this.peri === d) { this.lx = this.p[0]; this.ly = this.p[1]; }
-    if (Math.abs(this.turn) > 5.6) { const ar = Math.abs(this.area + (x * this.ly - this.lx * y) / 2), ok = (12.57 * ar) / (this.peri * this.peri) > 0.5 && this.peri > U * 0.3; this.newLoop(); if (ok) { this.chords = []; this.c = [x, y]; this.path = 0; this.emit('circ'); this.p = [x, y]; return; } }
+    const lap = this.loose ? 1 : 2; /* たたかいでは2周でたつまき（1周は さんかく・しかく と まぎらわしい） */
+    if (Math.abs(this.turn) > 5.6 + (lap - 1) * 6) { const ar = Math.abs(this.area + (x * this.ly - this.lx * y) / 2), ok = (12.57 * ar * lap) / (this.peri * this.peri) > 0.5 && this.peri > U * 0.3; this.newLoop(); if (ok) { this.chords = []; this.c = [x, y]; this.path = 0; this.emit('circ'); this.p = [x, y]; return; } }
     // 線: 折り返しまでがまっすぐなら「ひとこすり」
     const corner = len > step * 1.5 && (vx * dx + vy * dy) / (len * d) < (this.loose ? 0.45 : 0.2);
     if (corner || len > U * 0.45) {
