@@ -72,7 +72,7 @@ function num(p, text, cls = '') {
   $('nums').append(e); e.onanimationend = () => e.remove(); if ($('nums').childElementCount > 26) $('nums').firstChild.remove();
 }
 const show = (id, v = true) => $(id).classList.toggle('hide', !v);
-function hint(t, y = '52%') { if (t) { $('hintT').textContent = t; $('hint').style.top = y; $('hint').style.left = mode === 'sculpt' && cam.aspect > 1 ? '35%' : '50%'; } show('hint', !!t); }
+function hint(t, y = '52%') { if (t) { $('hintT').textContent = t; $('hint').style.top = y; $('hint').style.left = mode === 'sculpt' && cam.aspect > 1 ? '35%' : '50%'; } show('hint', !!t); $('near').style.opacity = t ? 0 : 1; }
 
 // ---------- ゲーム状態 ----------
 let mode = 'title';
