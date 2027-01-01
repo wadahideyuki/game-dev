@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>すりすりモンスター</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="ゆびで すりすり こねて、じぶんだけの モンスターで たたかう 3Dゲーム">
+<meta name="theme-color" content="#2a1712">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="すりモン">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="flash"></div>
+<div id="nums"></div>
+
+<div id="title" class="scr">
+  <h1><span>すりすり</span><span>モンスター</span></h1>
+  <div class="foot">
+    <p id="best"></p>
+    <button id="play" class="btn big">あそぶ</button>
+    <button id="zukanBtn" class="btn sub">ずかん</button>
+  </div>
+</div>
+
+<div id="sculpt" class="hud hide">
+  <div class="top">
+    <div id="foeCard"><small>つぎの てき</small><b id="foeName"></b><span id="weak">よわてん <em id="weakT"></em></span></div>
+    <div id="clock"><b id="sec">25</b></div>
+  </div>
+  <div class="bot">
+    <div id="shape"><span id="shapeT">まんまる</span><i id="match">ばっちり！</i></div>
+    <div class="lv"><b id="lvT">Lv.1</b><span id="matT">ねんど</span></div>
+    <div class="bar" id="lvBar"><i></i></div>
+    <div class="row"><button id="round" class="btn sub">まるめる</button><button id="done" class="btn">できた！</button></div>
+  </div>
+</div>
+
+<div id="battle" class="hud hide">
+  <div class="top col">
+    <div class="name"><b id="eName"></b><small id="eWeak"></small></div>
+    <div class="bar hp foe" id="eHp"><u></u><i></i></div>
+  </div>
+  <div id="warn"><svg viewBox="0 0 200 200"><circle id="wr" cx="100" cy="100" r="92"/><circle id="wg" cx="100" cy="100" r="40"/></svg><b id="wt">！</b></div>
+  <div class="bot col">
+    <div id="chg"><i></i><i></i><i></i></div>
+    <div class="name"><b id="pName"></b><small id="pLv"></small></div>
+    <div class="bar hp me" id="pHp"><u></u><i></i></div>
+    <div class="bar fever" id="fv"><i></i><span>ラッシュ</span></div>
+  </div>
+</div>
+
+<div id="hint" class="hide"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M24 44V12a7 7 0 0 1 14 0v22l15 4c5 1 7 5 6 10l-3 17c-1 6-5 11-12 11H33c-5 0-8-2-11-6L8 53c-3-4 0-9 5-9 3 0 5 1 7 3z"/></svg><p id="hintT"></p></div>
+<div id="call"></div>
+
+<div id="result" class="scr hide">
+  <h2 id="rTitle"></h2>
+  <div id="rCard"><img id="rImg" alt=""><b id="rName"></b><p id="rInfo"></p></div>
+  <div class="foot"><button id="again" class="btn big">もういっかい</button><button id="toTitle" class="btn sub">タイトルへ</button></div>
+</div>
+
+<div id="zukan" class="scr hide">
+  <h2>ずかん</h2><div id="mats"></div><div id="zList"></div>
+  <div class="foot"><button id="zClose" class="btn sub">とじる</button></div>
+</div>
+
+<button id="snd" aria-label="おとの きりかえ"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
+<div id="load"><b>じゅんびちゅう</b></div>
+<script src="game.js"></script>
+</body>
+</html>

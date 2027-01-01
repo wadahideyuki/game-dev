@@ -1,0 +1,13 @@
+{
+  "name": "surisuri-monster",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=safari15 --outfile=game.js",
+    "dev": "esbuild src/main.js --bundle --format=iife --outfile=game.js --servedir=. --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
