@@ -40,7 +40,7 @@ export class Clay {
     this.eyes = [-1, 1].map((s) => { const e = makeEye(0.17, '#ffb41f', this.lidMat); this.mesh.add(e); return { obj: e, i: this.headVert(1.22, s * 0.6), s }; });
     this.mouth = { obj: makeMouth(0.19), i: this.headVert(1.86, 0) }; this.mesh.add(this.mouth.obj);
     this.tips = { armR: this.limbVert('arm', 1, 0, 1), armL: this.limbVert('arm', 1, 0, -1), legR: this.limbVert('leg', 0.8, 0, 1), legL: this.limbVert('leg', 0.8, 0, -1), tail: this.limbVert('tail', 1, 0, 1) };
-    this.g = { head: 0, arm: 0, leg: 0, tail: 0 }; this.gT = { ...this.g }; this.fist = this.fistT = 0; this.jaw = 1;
+    this.g = { head: 0, arm: 0, leg: 0, tail: 0 }; this.gT = { ...this.g }; this.fist = this.fistT = 0; this.jaw = 1; this.st = { head: 0, arm: 0, leg: 0, tail: 0 }; this.stT = { ...this.st };
     this.limb = { head: 0, armR: 0, armL: 0, tail: 0, legR: 0, legL: 0 };
     this.list = new Int32Array(N); this.acc = new Float32Array(N * 3); this.lut = new Float32Array((LUT + 1) * 13);
     this.open = this.openT = 0; this.mouthOpen = 0.2; this.reset();
@@ -54,30 +54,31 @@ export class Clay {
     for (let i = 0; i < this.idx.length; i += 3) { const [a, b, c] = [this.idx[i], this.idx[i + 1], this.idx[i + 2]]; sets[a].add(b).add(c); sets[b].add(a).add(c); sets[c].add(a).add(b); }
     this.nStart = new Int32Array(this.count + 1); const flat = []; sets.forEach((s, i) => { this.nStart[i] = flat.length; for (const k of s) flat.push(k); }); this.nStart[this.count] = flat.length; this.nList = new Int32Array(flat);
   }
-  reset() { this.off.fill(0); for (const p of PARTS) this.g[p] = this.gT[p] = 0; this.fist = this.fistT = 0; this.openT = 0; this.build(); this.measure(); }
+  reset() { this.off.fill(0); for (const p of PARTS) this.g[p] = this.gT[p] = this.st[p] = this.stT[p] = 0; this.fist = this.fistT = 0; this.openT = 0; this.build(); this.measure(); }
   // けいけんち → 育ち具合（はじめはぐんぐん、だんだんゆっくり）
   setGrow(parts, snap) { for (const p of PARTS) { this.gT[p] = 1.45 * (1 - Math.exp(-parts[p] / 42)); if (snap) this.g[p] = this.gT[p]; } if (snap) { this.build(); this.measure(); } }
   buildLimb(p) { // 中心線・太さ・断面の向きをまとめて計算しておく
-    const g = this.g[p], R = REGION[p], c = (this._c ||= Array.from({ length: LUT + 1 }, () => new THREE.Vector3())), T = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), L = this.lut;
+    const g = this.g[p], ln = 1 + 0.42 * this.st[p], th = 1 - 0.34 * this.st[p], R = REGION[p], c = (this._c ||= Array.from({ length: LUT + 1 }, () => new THREE.Vector3())), T = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), L = this.lut;
     for (let i = 0; i <= LUT; i++) { const t = i / LUT;
-      if (p === 'arm') { const l = 0.34 + 0.95 * g; c[i].set(0.46 + l * (t * 0.95 - t * t * 0.28), 0.16 - l * (0.12 * t + 0.34 * t * t), 0.06 + l * 0.42 * t * t); }
-      else if (p === 'leg') { const l = 0.36 + 0.62 * g; c[i].set(0.28 + 0.1 * t + 0.05 * g, -0.45 - l * t, 0.02 + 0.1 * Math.sin(t * 3.14) * g); }
-      else { const l = 0.42 + 1.5 * g; c[i].set(0, -0.28 + l * (-0.12 * Math.sin(t * 3.14) + 0.62 * t * t * t), -0.36 - l * (t - 0.24 * t * t * t)); } }
+      if (p === 'arm') { const l = (0.34 + 0.95 * g) * ln; c[i].set(0.46 + l * (t * 0.95 - t * t * 0.28), 0.16 - l * (0.12 * t + 0.34 * t * t), 0.06 + l * 0.42 * t * t); }
+      else if (p === 'leg') { const l = (0.36 + 0.62 * g) * ln; c[i].set(0.28 + 0.1 * t + 0.05 * g, -0.45 - l * t, 0.02 + 0.1 * Math.sin(t * 3.14) * g); }
+      else { const l = (0.42 + 1.5 * g) * ln; c[i].set(0, -0.28 + l * (-0.12 * Math.sin(t * 3.14) + 0.62 * t * t * t), -0.36 - l * (t - 0.24 * t * t * t)); } }
     for (let i = 0; i <= LUT; i++) { const t = i / LUT; T.subVectors(c[Math.min(LUT, i + 1)], c[Math.max(0, i - 1)]).normalize();
       e1.copy(R.U).addScaledVector(T, -T.dot(R.U)).normalize(); e2.crossVectors(T, e1); let r;
       if (p === 'arm') r = lerp(0.23 + 0.07 * g, 0.14 + 0.05 * g, t) + (0.05 + 0.09 * g + 0.24 * this.fist) * Math.exp(-(((t - 0.97) / 0.2) ** 2)) + 0.05 * g * Math.exp(-(((t - 0.3) / 0.16) ** 2));
       else if (p === 'leg') r = lerp(0.29 + 0.1 * g, 0.19 + 0.05 * g, Math.min(1, t * 1.2)) + 0.04 * Math.exp(-(((t - 1) / 0.15) ** 2));
       else r = lerp(0.3 + 0.07 * g, 0.07 + 0.03 * g, t ** 0.85);
+      r *= lerp(1, th, Math.min(1, t * 2.5));
       L.set([c[i].x, c[i].y, c[i].z, T.x, T.y, T.z, e1.x, e1.y, e1.z, e2.x, e2.y, e2.z, r], i * 13); }
   }
   build() {
-    const { pos, rest, off, reg, s: S, cs, sn, lut: L, g } = this, by = [null, 'head', 'arm', 'leg', 'tail'], fat = 1 + 0.05 * (g.head + g.arm + g.leg + g.tail), gh = g.head, Rh = 0.47 + 0.2 * gh, hy = 0.42 + 0.1 * gh + Rh * 0.86, hz = 0.07 + 0.1 * gh;
+    const { pos, rest, off, reg, s: S, cs, sn, lut: L, g } = this, by = [null, 'head', 'arm', 'leg', 'tail'], fat = 1 + 0.05 * (g.head + g.arm + g.leg + g.tail), gh = g.head, Rh = 0.47 + 0.2 * gh, hl = 1 + 0.3 * this.st.head, hw = 1 - 0.26 * this.st.head, hy = 0.42 + 0.1 * gh + Rh * 0.86 * hl, hz = 0.07 + 0.1 * gh;
     for (let r = 0; r <= 4; r++) { const p = by[r]; if (r > 1) this.buildLimb(p);
       for (let i = 0; i < this.count; i++) { if (reg[i] !== r) continue; const k = i * 3, sx = rest[k] < 0 ? -1 : 1, x = Math.abs(rest[k]), y = rest[k + 1], z = rest[k + 2];
         let X = x * 0.55 * fat, Y = y * 0.66 * fat - 0.02, W = z * (z > 0 ? 0.56 : 0.5) * fat; if (y < 0) { X *= 1 + 0.12 * -y; W *= 1 + 0.1 * -y; }
         if (r) { const s = S[i]; let a, b, c, w;
           if (r === 1) { const t = s < NECK ? 0 : (s - NECK) / (1 - NECK), psi = HEAD_ARC * (1 - t), az = Math.atan2(sn[i], cs[i]), h = Math.sin(psi) * Rh, f = Math.exp(-(((psi - 1.72) / 0.5) ** 2) - (az / 0.72) ** 2);
-            a = Math.sin(az) * h * 1.04; b = hy + Math.cos(psi) * Rh * 0.95 - f * 0.03; c = hz + Math.cos(az) * h * 0.98 + f * (0.1 + 0.34 * gh); w = ss(s, 0, NECK * 1.15); a = Math.abs(a); }
+            a = Math.sin(az) * h * 1.04 * hw; b = hy + Math.cos(psi) * Rh * 0.95 * hl - f * 0.03; c = hz + Math.cos(az) * h * 0.98 + f * (0.1 + 0.34 * gh); w = ss(s, 0, NECK * 1.15); a = Math.abs(a); }
           else { const E = 0.74, t = Math.min(1, s / E) * LUT, j = Math.min(LUT - 1, Math.floor(t)), fr = t - j, o = j * 13, m = (d) => L[o + d] + (L[o + 13 + d] - L[o + d]) * fr, an = s > E ? ((s - E) / (1 - E)) * 1.5708 : 0, rr = m(12), h = rr * Math.cos(an), f = rr * Math.sin(an) * (r === 4 ? 2.2 : r === 3 ? 0.55 : 1);
             a = m(0) + m(3) * f + (m(6) * cs[i] + m(9) * sn[i]) * h; b = m(1) + m(4) * f + (m(7) * cs[i] + m(10) * sn[i]) * h; c = m(2) + m(5) * f + (m(8) * cs[i] + m(11) * sn[i]) * h;
             if (r === 3 && cs[i] > 0) c += ss(s, 0.55, 0.78) * cs[i] * Math.cos(an) * (0.12 + 0.1 * g.leg); w = ss(s, 0, 0.3); }
@@ -127,7 +128,7 @@ export class Clay {
     this.mouth.obj.scale.set((0.9 + this.open * 0.2) * this.jaw * big, (0.18 + this.open * 0.22 + this.mouthOpen * 0.55) * (0.6 + this.jaw * 0.4) * big, big);
   }
   update(t, blinkable, dt = 0.016) {
-    const k = 1 - Math.exp(-dt * 9); let ch = this.need; for (const p of PARTS) { const d = this.gT[p] - this.g[p]; if (Math.abs(d) > 0.0005) { this.g[p] += d * k; ch = true; } } if (Math.abs(this.fistT - this.fist) > 0.002) { this.fist += (this.fistT - this.fist) * k; ch = true; }
+    const k = 1 - Math.exp(-dt * 9); let ch = this.need; for (const p of PARTS) { const ds = this.stT[p] - this.st[p]; if (Math.abs(ds) > 0.002) { this.st[p] += ds * k; ch = true; } const d = this.gT[p] - this.g[p]; if (Math.abs(d) > 0.0005) { this.g[p] += d * k; ch = true; } } if (Math.abs(this.fistT - this.fist) > 0.002) { this.fist += (this.fistT - this.fist) * k; ch = true; }
     if (ch) { this.need = false; this.build(); }
     const L = this.limb, u = this.mat.userData.u; u.uL1.value.set(L.head, L.armR, L.armL, L.tail); u.uL2.value.set(L.legR, L.legL);
     if (this.dirty) { this.normals(); this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true; this.dirty = false; }

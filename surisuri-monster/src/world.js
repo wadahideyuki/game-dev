@@ -119,6 +119,9 @@ export class Fx {
     this.d = Array.from({ length: this.dn }, () => ({ p: new THREE.Vector3(0, -9, 0), v: new THREE.Vector3(), r: new THREE.Euler(), w: 0, s: 0 }));
     this.rings = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 64), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.userData = { t: 9, d: 1, s: 1 }; m.visible = false; scene.add(m); return m; });
     this.o = new THREE.Object3D();
+    const sgm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color() }, k: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 u; uniform vec3 c; uniform float k; void main(){ float x=u.x*2.-1., y=(u.y*2.-1.); float w=(1.-x*x); float d=1.-smoothstep(0.,w,abs(y+.35*w-.2)); float a=d*smoothstep(0.,.25,k*1.9-u.x)*(1.-smoothstep(.35,1.,k)); gl_FragColor=vec4((c*2.2+vec3(d*d))*a,1.); }' });
+    this.slashes = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.26), sgm.clone()); m.visible = false; m.renderOrder = 5; m.userData = { t: 0 }; scene.add(m); return m; }); this.si = 0;
   }
   spark(pos, color, n = 8, sp = 3, size = 0.12, life = 0.6, grav = 6, up = 0.5) {
     const c = new THREE.Color(color);
@@ -144,6 +147,8 @@ export class Fx {
     m.visible = true; m.position.copy(pos); m.material.color.set(color).multiplyScalar(2); m.userData = { t: 0, d: dur, s: scale };
     if (flat) m.rotation.set(-Math.PI / 2, 0, 0); else if (cam) m.quaternion.copy(cam.quaternion);
   }
+  // 画面上の角度 ang(ラジアン) に沿って走る斬撃
+  slash(pos, color, ang, size, cam) { const m = this.slashes[(this.si = (this.si + 1) % 6)]; m.visible = true; m.position.copy(pos); m.quaternion.copy(cam.quaternion); m.rotateZ(-ang); m.scale.set(size, size, 1); m.material.uniforms.c.value.set(color); m.userData.t = 0; }
   burst(pos, color, n = 40) {
     this.dm.userData.u.uB.value.set(color); this.dm.userData.u.uA.value.set(color).multiplyScalar(0.35);
     for (let i = 0; i < this.dn; i++) { const d = this.d[i]; if (i >= n) { d.s = 0; continue; } d.p.copy(pos).add(new THREE.Vector3().randomDirection().multiplyScalar(0.6)); d.v.randomDirection().multiplyScalar(3 + Math.random() * 5); d.v.y = Math.abs(d.v.y) + 2; d.w = 4 + Math.random() * 10; d.s = 0.5 + Math.random() * 1.7; }
@@ -162,6 +167,7 @@ export class Fx {
       this.o.position.copy(d.p); this.o.rotation.copy(d.r); this.o.scale.setScalar(Math.max(0.0001, d.s)); this.o.updateMatrix(); this.deb.setMatrixAt(i, this.o.matrix);
     });
     this.deb.instanceMatrix.needsUpdate = true;
+    for (const m of this.slashes) if (m.visible) { m.userData.t += dt / 0.24; m.material.uniforms.k.value = m.userData.t; if (m.userData.t >= 1) m.visible = false; }
     for (const r of this.rings) if (r.visible) { const u = r.userData; u.t += dt; const k = u.t / u.d; if (k >= 1) { r.visible = false; continue; } r.scale.setScalar(0.2 + u.s * (1 - (1 - k) ** 3)); r.material.opacity = (1 - k) * 0.9; }
   }
 }

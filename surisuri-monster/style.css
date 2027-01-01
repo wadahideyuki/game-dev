@@ -90,3 +90,25 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 @media (min-width: 700px) and (min-height: 600px) { #combo { font-size: 58px; right: 40px; } #clock { width: 92px; height: 92px; } #clock b { font-size: 34px; } #clock small { font-size: 12px; } #warn b { font-size: 36px; } .n.sm { font-size: 38px; } .n.wk { font-size: 64px; } }
 @media (orientation: landscape) and (max-height: 520px) { #parts { gap: 4px; } #parts b { font-size: 13px; } #parts button { padding: 5px 2px; } #hintT { width: 60vw; } }
 #clock small { color: #fff; paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); margin-top: 2px; font-size: 10px; }
+
+#mark { position: absolute; width: 0; height: 0; display: none; animation: mk .22s; } @keyframes mk { from { transform: scale(1.9); opacity: 0; } }
+#mline { position: absolute; width: 210px; left: -105px; top: -32px; transform-origin: 50% 50%; } #mline svg { display: block; overflow: visible; animation: gl .35s infinite alternate; } @keyframes gl { to { transform: scaleX(1.1); } }
+#mline path { fill: #fff; stroke: var(--sky); stroke-width: 9; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 9px var(--sky)); } #mark.weak path { stroke: #ff9b00; fill: #fff3a8; filter: drop-shadow(0 0 12px #ffb000); }
+#mname { position: absolute; transform: translate(-50%, 92px); font-size: 24px; white-space: nowrap; } #mark.weak #mname { color: var(--sun); }
+#mpip { position: absolute; transform: translate(-50%, 128px); display: flex; gap: 5px; } #mpip i { width: 15px; height: 15px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(42,23,18,.7); } #mpip i.f { background: var(--sun); }
+.n.gd { color: #cfd8e6; font-size: 24px; animation-duration: .45s; }
+#guide { position: absolute; width: 0; height: 0; transition: opacity .2s; } #guide.off { opacity: 0; } #guide i { position: absolute; border-radius: 9px; border: 2px solid var(--ink); } #guide .l { width: 110px; height: 9px; left: -55px; top: -5px; background: var(--sky); } #guide .t { width: 9px; height: 80px; left: -5px; top: -40px; background: #ff8a2a; }
+#parts span { white-space: nowrap; font-size: 12px; }
+@media (min-width: 700px) and (min-height: 600px) { #mline { width: 300px; left: -150px; top: -45px; } #mname { font-size: 34px; transform: translate(-50%, 130px); } #mpip { transform: translate(-50%, 180px); }  }
+#how { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 560px; }
+#how span { background: rgba(42,23,18,.78); border: 2px solid transparent; border-radius: 11px; padding: 4px 1px 5px; display: grid; justify-items: center; gap: 1px; } #how svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } #how .f { fill: #fff; stroke: none; }
+#how b { font-size: min(2.9vw, 14px); -webkit-text-stroke: 0; white-space: nowrap; } #how em { font: 800 10px Maru; opacity: .85; white-space: nowrap; } #how .on { border-color: var(--sun); background: rgba(110,60,20,.92); } #how .on svg { stroke: var(--sun); }
+#mark .g { display: none; } #mark.k-line .line, #mark.k-zig .zig, #mark.k-circ .circ, #mark.k-tap .tap, #mark.k-hold .hold { display: block; }
+#mark circle { fill: #fff; stroke: var(--sky); stroke-width: 7; paint-order: stroke; } #mark .s { fill: none; stroke: #fff; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 7px var(--sky)) drop-shadow(0 0 3px var(--sky)); } #mark #hold { fill: #b58cff; stroke: none; transform: scale(0); }
+#mark.k-tap #mline svg { animation-duration: .14s; } #mark.k-circ #mline svg { animation: sp 1s linear infinite; } @keyframes sp { to { transform: rotate(360deg); } } #mark .hold .s { stroke-width: 8; }
+@media (orientation: landscape) and (max-height: 520px) { #how svg { width: 15px; height: 15px; } #how b { font-size: 9px; } #how em { font-size: 8px; } #how span { padding: 1px 0 2px; } #sculpt .bot { gap: 3px; width: 320px; } #shape { font-size: 19px; } }
+#who { position: absolute; left: 0; right: 0; top: calc(var(--st) + 112px); display: grid; justify-items: center; gap: 2px; }
+#combo { top: 15%; }
+@media (orientation: landscape), (min-width: 700px) { #who { top: calc(var(--st) + 12px); } }
+@media (orientation: landscape) { #who { left: 150px; right: auto; justify-items: start; } }
+@media (orientation: landscape) and (min-height: 600px) { #who { left: 210px; } }

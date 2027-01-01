@@ -4,11 +4,12 @@ import { makeSkin } from './skin.js';
 import { wingGeo } from './creature.js';
 
 export const PARTS = ['head', 'arm', 'leg', 'tail'];
+// ang: バトルでその部位の攻撃が出る、こする向き（度。0=よこ 90=たて -45=／ 45=＼）
 export const PART = {
-  head: { name: 'あたま', dir: [0, 1, 0.12], at: [0, 0.9, 0.35], yaw: 0, hit: 'ずつき' },
-  arm: { name: 'うで', dir: [1, -0.05, 0.28], at: [0.98, 0.1, 0.15], yaw: 0, hit: 'パンチ' },
-  leg: { name: 'あし', dir: [0.14, -1, 0.1], at: [0.44, -0.85, 0.2], yaw: 0, hit: 'キック' },
-  tail: { name: 'しっぽ', dir: [0, 0.35, -1], at: [0, -0.3, -0.95], yaw: 2.55, hit: 'しっぽ' },
+  head: { name: 'あたま', dir: [0, 1, 0.12], at: [0, 0.9, 0.35], yaw: 0, ang: 90 },
+  arm: { name: 'うで', dir: [1, -0.05, 0.28], at: [0.98, 0.1, 0.15], yaw: 0, ang: 0 },
+  leg: { name: 'あし', dir: [0.14, -1, 0.1], at: [0.44, -0.85, 0.2], yaw: 0, ang: -45 },
+  tail: { name: 'しっぽ', dir: [0, 0.35, -1], at: [0, -0.3, -0.95], yaw: 2.55, ang: 45 },
 };
 // key は「よく育てた部位」。ひとつだけ・ふたつ・ぜんぶバランスよく の11種族
 export const SPECIES = {
@@ -63,12 +64,13 @@ export class Features {
     add('horn', uni, B, clay.headVert(0.72, 0), [0, 0.8, 0.7], 0.6, 'head');
     [clay.headVert(0.35, Math.PI), clay.headVert(1.15, Math.PI), near(0, 0.35, -0.94), near(0, 0.12, -1), clay.limbVert('tail', 0.3, -1.57), clay.limbVert('tail', 0.5, -1.57), clay.limbVert('tail', 0.68, -1.57)].forEach((i, j) => add('spikes', spike, B, i, [0, 0.8, -0.5], 0.3, 'tail', [0.9, 1.05, 1.1, 1, 0.9, 0.7, 0.5][j]));
     add('sting', sting, B, () => clay.tips.tail, [0, 0.8, -0.6], 0.6, 'tail');
-    this.flame = add('flame', curved(0.17, 0.6, 0), this.fire, () => clay.tips.tail, [0, 1, -0.2], 0.9, 'tail');
+    for (const s of [-1, 1]) for (const [i, sz] of [[clay.limbVert('arm', 0.35, 0, s), 1], [clay.limbVert('arm', 0.62, 0, s), 0.8], [near(s * 0.55, 0.45, -0.6), 1.1], [clay.headVert(1.1, s * 2.2), 0.9], [clay.limbVert('leg', 0.5, s * 1.57, s), 0.8]]) add('zsp', spike, B, i, [s * 0.5, 0.5, -0.4], 0.25, 'zig', sz);
+    this.zig = 0; this.flame = add('flame', curved(0.17, 0.6, 0), this.fire, () => clay.tips.tail, [0, 1, -0.2], 0.9, 'tail');
   }
   set(species) { this.on = new Set(SPECIES[species].f); this.clay.jaw = this.on.has('jaw') ? 1.75 : 1; this.clay.fistT = this.on.has('fists') ? 1 : 0; }
   update(dt, t, lv, flap) {
     for (const it of this.items) {
-      const target = this.on.has(it.f) ? it.size * (0.85 + Math.min(0.55, (lv[it.part] || 0) * 0.05)) : 0;
+      const target = (it.f === 'zsp' ? this.zig > 0 : this.on.has(it.f)) ? it.size * (0.85 + Math.min(0.55, (it.f === 'zsp' ? this.zig * 1.6 : lv[it.part] || 0) * 0.05)) : 0;
       it.s += (target - it.s) * (1 - Math.exp(-dt * 9)); it.g.visible = it.s > 0.02; if (!it.g.visible) continue;
       const i = typeof it.anchor === 'function' ? it.anchor() : it.anchor;
       this.clay.anchor(i, v, n);

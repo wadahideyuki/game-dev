@@ -48,6 +48,8 @@ export const sfx = {
   counter() { [1200, 1830, 2710].forEach((f) => tone(f, { d: 0.9, g: 0.09 })); this.hit(3); },
   hurt() { tone(220, { d: 0.35, g: 0.35, type: 'sawtooth', to: 60 }); noise({ d: 0.25, g: 0.45, f: 900, to: 100 }); },
   dodge() { noise({ d: 0.2, g: 0.35, f: 900, to: 5200, type: 'bandpass', q: 1.2 }); tone(500, { d: 0.14, g: 0.08, to: 1100 }); },
+  clang() { [1900, 2850].forEach((f) => tone(f, { d: 0.12, g: 0.06, type: 'square' })); noise({ d: 0.04, g: 0.15, f: 5000, type: 'highpass' }); },
+  brk() { noise({ d: 0.35, g: 0.5, f: 6000, to: 400 }); [0, 7, 12].forEach((n, i) => tone(hz(n + 7), { t: i * 0.04, d: 0.3, g: 0.13, type: 'triangle' })); },
   orb(i) { tone(hz(PENTA[i % 5] + 12 * Math.floor(i / 5)), { d: 0.18, g: 0.14, type: 'triangle' }); },
   strike(p, i, big) { const f = { arm: 190, leg: 150, tail: 120, head: 95 }[p]; noise({ d: big ? 0.2 : 0.09, g: big ? 0.55 : 0.36, f: big ? 3800 : 2600, to: 220 }); tone(f + (i % 6) * 9, { d: big ? 0.26 : 0.12, g: big ? 0.65 : 0.42, to: 40 }); },
   warn() { tone(hz(3), { d: 0.12, g: 0.16, type: 'square' }); tone(hz(3), { t: 0.16, d: 0.12, g: 0.16, type: 'square' }); },
