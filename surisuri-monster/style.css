@@ -152,3 +152,7 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 @media (orientation: portrait) { #near { position: fixed; left: 0; right: 0; bottom: calc(var(--sb) + 258px); justify-content: center; } } @media (orientation: portrait) and (min-width: 700px) { #near { bottom: calc(var(--sb) + 300px); } }
 @media (orientation: portrait) and (max-width: 699px) { #who { top: calc(var(--st) + 14px); left: 176px; right: auto; justify-items: start; gap: 0; } #who #shape { font-size: 19px; } #who .lv { display: grid; gap: 0; font-size: 13px; } #who .lv b { font-size: 18px; } }
 @media (orientation: portrait) and (max-width: 699px) { #who #shape { font-size: 16px; } }
+#play { font-size: min(9vw, 46px); padding-left: 40px; padding-right: 40px; }
+#ask { background: rgba(30,14,10,.9); justify-content: center; gap: 28px; z-index: 6; text-align: center; } #ask h2 { font-size: min(9vw, 52px); } #ask p { font-size: 17px; line-height: 1.6; } #rInfo { white-space: pre-line; }
+@media (orientation: landscape) { #who { left: 16px; top: calc(var(--st) + 146px); } }
+@media (orientation: landscape) and (max-height: 520px) { #who { left: 16px; top: calc(var(--st) + 118px); } #near { grid-template-columns: auto auto; } }

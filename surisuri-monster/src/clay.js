@@ -36,7 +36,7 @@ export class Clay {
     this.buildNeighbours();
     this.mat = makeSkin(MATS[0], { sphereRest: true }); this.lidMat = makeSkin(MATS[0]); this.mat.userData.body = 1;
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
-    this.fur = new THREE.InstancedMesh(g, makeFur(this.mat.userData.u), SHELLS); for (let i = 0; i < SHELLS; i++) this.fur.setMatrixAt(i, new THREE.Matrix4()); this.fur.frustumCulled = false; this.fur.visible = false; this.mesh.add(this.fur); this.furT = 0; this.box = this.boxT = 0; this.dr = this.drT = 0; this.headC = new THREE.Vector3(); this.headR = 0.47;
+    this.fur = new THREE.InstancedMesh(g, makeFur(this.mat.userData.u), SHELLS); for (let i = 0; i < SHELLS; i++) this.fur.setMatrixAt(i, new THREE.Matrix4()); this.fur.frustumCulled = false; this.fur.visible = false; this.mesh.add(this.fur); this.furT = 0; this.ch = this.chT = 0; this.gk = 1; this.box = this.boxT = 0; this.dr = this.drT = 0; this.headC = new THREE.Vector3(); this.headR = 0.47;
     this.group = new THREE.Group(); this.group.add(this.mesh);
     this.eyes = [-1, 1].map((s) => { const e = makeEye(0.17, '#ffb41f', this.lidMat); this.mesh.add(e); return { obj: e, i: this.headVert(1.22, s * 0.6), s }; });
     this.mouth = { obj: makeMouth(0.19), i: this.headVert(1.86, 0) }; this.mesh.add(this.mouth.obj);
@@ -55,35 +55,36 @@ export class Clay {
     for (let i = 0; i < this.idx.length; i += 3) { const [a, b, c] = [this.idx[i], this.idx[i + 1], this.idx[i + 2]]; sets[a].add(b).add(c); sets[b].add(a).add(c); sets[c].add(a).add(b); }
     this.nStart = new Int32Array(this.count + 1); const flat = []; sets.forEach((s, i) => { this.nStart[i] = flat.length; for (const k of s) flat.push(k); }); this.nStart[this.count] = flat.length; this.nList = new Int32Array(flat);
   }
-  reset() { this.off.fill(0); for (const p of PARTS) this.g[p] = this.gT[p] = this.st[p] = this.stT[p] = 0; this.fist = this.fistT = 0; this.box = this.boxT = this.dr = this.drT = 0; this.furT = 0; this.openT = 0; this.build(); this.measure(); }
+  reset() { this.off.fill(0); for (const p of PARTS) this.g[p] = this.gT[p] = this.st[p] = this.stT[p] = 0; this.fist = this.fistT = 0; this.box = this.boxT = this.dr = this.drT = 0; this.ch = this.chT; this.furT = 0; this.openT = 0; this.build(); this.measure(); }
   // けいけんち → 育ち具合（はじめはぐんぐん、だんだんゆっくり）
-  setGrow(parts, snap) { for (const p of PARTS) { this.gT[p] = 1.45 * (1 - Math.exp(-parts[p] / 34)); if (snap) this.g[p] = this.gT[p]; } if (snap) { this.build(); this.measure(); } }
+  setGrow(parts, snap) { for (const p of PARTS) { this.gT[p] = this.gk * 1.45 * (1 - Math.exp(-parts[p] / 260)); if (snap) this.g[p] = this.gT[p]; } if (snap) { this.build(); this.measure(); } }
   buildLimb(p) { // 中心線・太さ・断面の向きをまとめて計算しておく
     const g = this.g[p], ln = 1 + 0.42 * this.st[p], th = 1 - 0.34 * this.st[p], R = REGION[p], c = (this._c ||= Array.from({ length: LUT + 1 }, () => new THREE.Vector3())), T = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), L = this.lut;
     for (let i = 0; i <= LUT; i++) { const t = i / LUT;
-      if (p === 'arm') { const l = (0.34 + 0.95 * g) * ln; c[i].set(0.46 + l * (t * 0.95 - t * t * 0.28), 0.16 - l * (0.12 * t + 0.34 * t * t), 0.06 + l * 0.42 * t * t); if (this.dr) { const D = this.dr; c[i].x += D * (0.12 - 0.16 * t * t) * (1 + g * 0.3); c[i].y += D * (0.1 - 0.16 * t); c[i].z += D * 0.3 * t * t * (1 + g); } }
-      else if (p === 'leg') { const l = (0.36 + 0.62 * g) * ln * (1 + 0.34 * this.dr); c[i].set(0.28 + 0.1 * t + 0.05 * g, -0.45 - l * t, 0.02 + 0.1 * Math.sin(t * 3.14) * g + this.dr * (0.3 * Math.sin(t * 3.6) * (1 - t * 0.55) + 0.05)); if (this.dr) c[i].x += this.dr * 0.09; }
+      if (p === 'arm') { const l = (0.34 + 0.95 * g) * ln * (1 - 0.15 * this.ch); c[i].set(0.46 + l * (t * 0.95 - t * t * 0.28), 0.16 - l * (0.12 * t + 0.34 * t * t), 0.06 + l * 0.42 * t * t); if (this.dr) { const D = this.dr; c[i].x += D * (0.12 - 0.16 * t * t) * (1 + g * 0.3); c[i].y += D * (0.1 - 0.16 * t); c[i].z += D * 0.3 * t * t * (1 + g); } }
+      else if (p === 'leg') { const l = (0.36 + 0.62 * g) * ln * (1 + 0.34 * this.dr) * (1 + 0.12 * this.ch); c[i].set(0.28 + 0.1 * t + 0.05 * g, -0.45 - l * t, 0.02 + 0.1 * Math.sin(t * 3.14) * g + this.dr * (0.3 * Math.sin(t * 3.6) * (1 - t * 0.55) + 0.05)); if (this.dr) c[i].x += this.dr * 0.09; }
       else { const l = (0.42 + 1.5 * g) * ln * (1 + 0.28 * this.dr); c[i].set(0, -0.28 + l * (-0.12 * Math.sin(t * 3.14) + 0.62 * t * t * t), -0.36 - l * (t - 0.24 * t * t * t)); } }
     for (let i = 0; i <= LUT; i++) { const t = i / LUT; T.subVectors(c[Math.min(LUT, i + 1)], c[Math.max(0, i - 1)]).normalize();
       e1.copy(R.U).addScaledVector(T, -T.dot(R.U)).normalize(); e2.crossVectors(T, e1); let r;
       if (p === 'arm') r = lerp(0.23 + 0.07 * g, 0.14 + 0.05 * g, t) + (0.05 + 0.09 * g + 0.24 * this.fist) * (1 - 0.75 * this.dr) * Math.exp(-(((t - 0.97) / 0.2) ** 2)) + 0.05 * g * Math.exp(-(((t - 0.3) / 0.16) ** 2)) + this.dr * (0.1 * Math.exp(-(((t - 0.12) / 0.18) ** 2)) + 0.045 * Math.exp(-(((t - 0.6) / 0.16) ** 2)) - 0.05 * t);
       else if (p === 'leg') r = lerp(0.29 + 0.1 * g, 0.19 + 0.05 * g, Math.min(1, t * 1.2)) + 0.04 * Math.exp(-(((t - 1) / 0.15) ** 2)) + this.dr * (0.07 * Math.exp(-(((t - 0.2) / 0.22) ** 2)) - 0.08 * ss(t, 0.35, 0.7));
       else r = lerp(0.3 + 0.07 * g + 0.1 * this.dr, 0.07 + 0.03 * g, t ** 0.85);
+      if (this.ch) r = lerp(r, p === 'arm' ? 0.2 * (1 - t * 0.55) : p === 'leg' ? lerp(0.16, 0.055, Math.min(1, t * 2.2)) : 0.2 * (1 - t * 0.8), this.ch);
       r *= lerp(1, th, Math.min(1, t * 2.5));
       L.set([c[i].x, c[i].y, c[i].z, T.x, T.y, T.z, e1.x, e1.y, e1.z, e2.x, e2.y, e2.z, r], i * 13); }
   }
   build() {
-    const { pos, rest, off, reg, s: S, cs, sn, lut: L, g } = this, by = [null, 'head', 'arm', 'leg', 'tail'], fat = 1 + 0.05 * (g.head + g.arm + g.leg + g.tail), gh = g.head, D = this.dr, Rf = 0.47 + 0.2 * gh, Rh = Rf * (1 - 0.54 * D), hl = 1 + 0.3 * this.st.head, hw = 1 - 0.26 * this.st.head, hy = 0.42 + 0.1 * gh + Rh * 0.86 * hl + D * (0.5 + 0.13 * gh), hz = 0.07 + 0.1 * gh + D * 0.16; this.headC.set(0, hy + D * 0.1, hz); this.headR = Rf;
+    const { pos, rest, off, reg, s: S, cs, sn, lut: L, g } = this, by = [null, 'head', 'arm', 'leg', 'tail'], fat = 1 + 0.05 * (g.head + g.arm + g.leg + g.tail), gh = g.head, D = this.dr, B = this.ch, Rf = 0.47 + 0.2 * gh + 0.07 * B, Rh = Rf * (1 - 0.54 * D), hl = 1 + 0.3 * this.st.head, hw = 1 - 0.26 * this.st.head, hy = 0.42 + 0.1 * gh + Rh * 0.86 * hl + D * (0.5 + 0.13 * gh) - B * 0.3, hz = 0.07 + 0.1 * gh + D * 0.16; this.headC.set(0, hy + D * 0.1, hz); this.headR = Rf;
     const bx = this.box, cube = (x, y, z) => 1 + bx * (0.9 / Math.pow(Math.abs(x) ** 7 + Math.abs(y) ** 7 + Math.abs(z) ** 7, 1 / 7) - 1); // 機械系は角ばらせる
     for (let r = 0; r <= 4; r++) { const p = by[r]; if (r > 1) this.buildLimb(p);
       for (let i = 0; i < this.count; i++) { if (reg[i] !== r) continue; const k = i * 3, sx = rest[k] < 0 ? -1 : 1, x = Math.abs(rest[k]), y = rest[k + 1], z = rest[k + 2];
-        const qf = bx ? cube(x, y, z) : 1; let X = x * 0.55 * fat * qf, Y = y * 0.66 * fat * qf - 0.02, W = z * (z > 0 ? 0.56 : 0.5) * fat * qf; if (y < 0) { X *= 1 + 0.12 * -y * (1 - D * 2.2); W *= 1 + 0.1 * -y * (1 - D * 2); } if (D) { const ch = Math.exp(-(((y - 0.38) / 0.42) ** 2)); X *= 1 + 0.34 * D * ch; W *= 1 + 0.2 * D * ch * (z > 0 ? 1 : 0.5); Y += 0.1 * D * Math.max(0, y); } // ドラゴン: 厚い胸、しまった腰
+        const qf = bx ? cube(x, y, z) : 1; let X = x * 0.55 * fat * qf, Y = y * 0.66 * fat * qf - 0.02, W = z * (z > 0 ? 0.56 : 0.5) * fat * qf; if (y < 0) { X *= 1 + 0.12 * -y * (1 - D * 2.2); W *= 1 + 0.1 * -y * (1 - D * 2); } if (B) { X *= 1 + 0.16 * B; Y *= 1 - 0.2 * B; W *= 1 + (z > 0 ? 0.12 : 0.22) * B; } if (D) { const ch = Math.exp(-(((y - 0.38) / 0.42) ** 2)); X *= 1 + 0.34 * D * ch; W *= 1 + 0.2 * D * ch * (z > 0 ? 1 : 0.5); Y += 0.1 * D * Math.max(0, y); } // ドラゴン: 厚い胸、しまった腰
         if (r) { const s = S[i]; let a, b, c, w;
           if (r === 1) { const t = s < NECK ? 0 : (s - NECK) / (1 - NECK), psi = HEAD_ARC * (1 - t), az = Math.atan2(sn[i], cs[i]), qh = bx ? cube(Math.sin(psi) * Math.sin(az), Math.cos(psi), Math.sin(psi) * Math.cos(az)) : 1, h = Math.sin(psi) * Rh * qh, f = Math.exp(-(((psi - 1.72) / 0.5) ** 2) - (az / 0.72) ** 2);
-            a = Math.sin(az) * h * 1.04 * hw; b = hy + Math.cos(psi) * Rh * 0.95 * hl * qh - f * 0.03; c = hz + Math.cos(az) * h * 0.98 + f * (0.1 + 0.34 * gh); w = ss(s, 0, NECK * 1.15); a = Math.abs(a); }
+            a = Math.sin(az) * h * 1.04 * hw; b = hy + Math.cos(psi) * Rh * 0.95 * hl * qh - f * 0.03; c = hz + Math.cos(az) * h * 0.98 + f * (0.1 + 0.34 * gh) * (1 - B); w = ss(s, 0, NECK * 1.15); a = Math.abs(a); }
           else { const E = 0.74, t = Math.min(1, s / E) * LUT, j = Math.min(LUT - 1, Math.floor(t)), fr = t - j, o = j * 13, m = (d) => L[o + d] + (L[o + 13 + d] - L[o + d]) * fr, an = s > E ? ((s - E) / (1 - E)) * 1.5708 : 0, rr = m(12) * (bx ? 1 + bx * (0.92 / Math.pow(Math.abs(cs[i]) ** 7 + Math.abs(sn[i]) ** 7, 1 / 7) - 1) : 1), h = rr * Math.cos(an), f = rr * Math.sin(an) * (r === 4 ? 2.2 : r === 3 ? 0.55 : 1);
             a = m(0) + m(3) * f + (m(6) * cs[i] + m(9) * sn[i]) * h; b = m(1) + m(4) * f + (m(7) * cs[i] + m(10) * sn[i]) * h; c = m(2) + m(5) * f + (m(8) * cs[i] + m(11) * sn[i]) * h;
-            if (r === 3 && cs[i] > 0) c += ss(s, 0.55, 0.78) * cs[i] * Math.cos(an) * (0.12 + 0.1 * g.leg + 0.1 * D); w = ss(s, 0, 0.3); }
+            if (r === 3 && cs[i] > 0) c += (1 - B * 0.8) * ss(s, 0.55, 0.78) * cs[i] * Math.cos(an) * (0.12 + 0.1 * g.leg + 0.1 * D); w = ss(s, 0, 0.3); }
           X += (a - X) * w; Y += (b - Y) * w; W += (c - W) * w; }
         pos[k] = X * sx + off[k]; pos[k + 1] = Y + off[k + 1]; pos[k + 2] = W + off[k + 2]; } }
     this.dirty = true;
@@ -125,13 +126,13 @@ export class Clay {
   }
   face(t, blinkable) {
     this.open += (this.openT - this.open) * 0.18; const blink = blinkable && t % 3.7 < 0.12 ? 0 : 1, big = 1 + 0.25 * this.g.head;
-    const own = this.dr < 0.5; this.mouth.obj.visible = own; for (const e of this.eyes) e.obj.visible = own;
+    const own = this.dr < 0.5 && this.ch < 0.5; this.mouth.obj.visible = own; for (const e of this.eyes) e.obj.visible = own;
     for (const e of this.eyes) { this.anchor(e.i, v, n); n.lerp(Z, 0.4).normalize(); e.obj.position.copy(v).addScaledVector(n, -0.045); e.obj.quaternion.setFromUnitVectors(Z, n); e.obj.scale.setScalar(big); e.obj.userData.lid(this.open * blink, e.s); }
     this.anchor(this.mouth.i, v, n); n.lerp(Z, 0.35).normalize(); this.mouth.obj.position.copy(v); this.mouth.obj.quaternion.copy(q.setFromUnitVectors(Z, n));
     this.mouth.obj.scale.set((0.9 + this.open * 0.2) * this.jaw * big, (0.18 + this.open * 0.22 + this.mouthOpen * 0.55) * (0.6 + this.jaw * 0.4) * big, big);
   }
   update(t, blinkable, dt = 0.016) {
-    const k = 1 - Math.exp(-dt * 9); let ch = this.need; for (const p of PARTS) { const ds = this.stT[p] - this.st[p]; if (Math.abs(ds) > 0.002) { this.st[p] += ds * k; ch = true; } const d = this.gT[p] - this.g[p]; if (Math.abs(d) > 0.0005) { this.g[p] += d * k; ch = true; } } if (Math.abs(this.fistT - this.fist) > 0.002) { this.fist += (this.fistT - this.fist) * k; ch = true; } if (Math.abs(this.boxT - this.box) > 0.002) { this.box += (this.boxT - this.box) * k; ch = true; } if (Math.abs(this.drT - this.dr) > 0.002) { this.dr += (this.drT - this.dr) * k; ch = true; }
+    const k = 1 - Math.exp(-dt * 9); let ch = this.need; for (const p of PARTS) { const ds = this.stT[p] - this.st[p]; if (Math.abs(ds) > 0.002) { this.st[p] += ds * k; ch = true; } const d = this.gT[p] - this.g[p]; if (Math.abs(d) > 0.0005) { this.g[p] += d * k; ch = true; } } if (Math.abs(this.fistT - this.fist) > 0.002) { this.fist += (this.fistT - this.fist) * k; ch = true; } if (Math.abs(this.boxT - this.box) > 0.002) { this.box += (this.boxT - this.box) * k; ch = true; } if (Math.abs(this.chT - this.ch) > 0.002) { this.ch += (this.chT - this.ch) * k; ch = true; } if (Math.abs(this.drT - this.dr) > 0.002) { this.dr += (this.drT - this.dr) * k; ch = true; }
     { const U = this.fur.material.userData.u.uLen; U.value += (this.furT * 0.21 - U.value) * k; this.fur.visible = U.value > 0.012; }
     if (ch) { this.need = false; this.build(); }
     const L = this.limb, u = this.mat.userData.u; u.uL1.value.set(L.head, L.armR, L.armL, L.tail); u.uL2.value.set(L.legR, L.legL);

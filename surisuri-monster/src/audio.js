@@ -50,6 +50,7 @@ export const sfx = {
   dodge() { noise({ d: 0.2, g: 0.35, f: 900, to: 5200, type: 'bandpass', q: 1.2 }); tone(500, { d: 0.14, g: 0.08, to: 1100 }); },
   clang() { [1900, 2850].forEach((f) => tone(f, { d: 0.12, g: 0.06, type: 'square' })); noise({ d: 0.04, g: 0.15, f: 5000, type: 'highpass' }); },
   brk() { noise({ d: 0.35, g: 0.5, f: 6000, to: 400 }); [0, 7, 12].forEach((n, i) => tone(hz(n + 7), { t: i * 0.04, d: 0.3, g: 0.13, type: 'triangle' })); },
+  piyo() { [0, 0.16, 0.42].forEach((t) => { tone(2100, { t, d: 0.09, g: 0.2, to: 3300 }); tone(3100, { t: t + 0.07, d: 0.08, g: 0.16, to: 2300 }); }); },
   orb(i) { tone(hz(PENTA[i % 5] + 12 * Math.floor(i / 5)), { d: 0.18, g: 0.14, type: 'triangle' }); },
   strike(p, i, big) { const f = { arm: 190, leg: 150, tail: 120, head: 95 }[p]; noise({ d: big ? 0.2 : 0.09, g: big ? 0.55 : 0.36, f: big ? 3800 : 2600, to: 220 }); tone(f + (i % 6) * 9, { d: big ? 0.26 : 0.12, g: big ? 0.65 : 0.42, to: 40 }); },
   tele(n) { if (n === 'U') { tone(95, { d: 0.5, g: 0.35, type: 'sawtooth', to: 55, a: 0.05 }); noise({ d: 0.45, g: 0.25, f: 250, q: 2 }); } else { const k = n === 'L' ? 10 : 3; tone(hz(k), { d: 0.12, g: 0.16, type: 'square' }); tone(hz(k), { t: 0.14, d: 0.12, g: 0.16, type: 'square' }); } },

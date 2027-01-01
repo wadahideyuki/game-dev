@@ -149,6 +149,7 @@ export function makeSkin(params = {}, opt = {}) {
 export function lerpSkin(m, params, k, st) {
   const p = { ...DEF, ...params }, u = m.userData.u;
   const L = THREE.MathUtils.lerp;
+  if (st && st.chick) { p.a = '#f0a818'; p.b = '#ffe05a'; p.crack = '#000'; p.rim = '#3a2600'; p.bump = 0.15; p.metal = 0; p.r0 = 0.7; p.r1 = 0.9; p.coat = 0; p.rainbow = 0; p.star = 0; p.env = 0.8; p.crackDark = 0; st = { hard: 0, shine: 0, aura: 0 }; }
   if (st) { // 育て方による見た目: ツヤ / 光 / ウロコ / 機械
     p.r0 *= 1 - 0.75 * st.shine; p.r1 *= 1 - 0.7 * st.shine; p.coat = Math.max(p.coat, st.shine); p.env *= 1 + 0.3 * st.shine; p.bump *= 1 - 0.5 * st.shine;
     if (st.mecha) { const g = new THREE.Color('#8fa0b3'); p.a = new THREE.Color(p.a).lerp(g, 0.45).multiplyScalar(0.7); p.b = new THREE.Color(p.b).lerp(g, 0.45); p.metal = 1; p.r0 = 0.2; p.r1 = 0.4; p.bump = 0.08; p.crackDark = 0; }
@@ -178,7 +179,7 @@ export function makeFur(src) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec3 rest; attribute vec2 limb; uniform float uT,uLen; uniform vec4 uL1; uniform vec2 uL2; varying float vS; varying vec3 vP,vNn; varying float vF;`)
       .replace('#include <begin_vertex>', `vec3 transformed = position; vS = (float(gl_InstanceID)+1.)/${SHELLS}.; vP = rest; vNn = normalize(rest);
-        vF = (limb.x > .5 && limb.x < 1.5) ? 1.-smoothstep(.12,.5,rest.z)*(1.-smoothstep(.93,.99,rest.y)) : 1.; ${LIMB}
+        vF = (limb.x > .5 && limb.x < 1.5) ? 1.-smoothstep(.06,.27,rest.z)*(1.-smoothstep(.945,.985,rest.y)) : 1.; ${LIMB}
         float l = uLen*vF; transformed += normal*l*vS + vec3(sin(uT*2.+position.y*3.)*.02, -.35, 0.)*l*vS*vS;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D uN; uniform vec3 uA,uB,uFlash; varying float vS,vF; varying vec3 vP,vNn;`)

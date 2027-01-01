@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -25,6 +25,7 @@
   <div class="foot">
     <p id="best"></p>
     <button id="play" class="btn big">あそぶ</button>
+    <button id="fresh" class="btn sub">あたらしい たまご</button>
     <div class="row"><button id="wazaBtn" class="btn sub">わざ</button><button id="zukanBtn" class="btn sub">ずかん</button></div>
   </div>
 </div>
@@ -70,6 +71,12 @@
 <div id="hint" class="hide"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M24 44V12a7 7 0 0 1 14 0v22l15 4c5 1 7 5 6 10l-3 17c-1 6-5 11-12 11H33c-5 0-8-2-11-6L8 53c-3-4 0-9 5-9 3 0 5 1 7 3z"/></svg><p id="hintT"></p></div>
 <div id="call"></div>
 
+<div id="ask" class="scr hide">
+  <h2>あたらしい たまごに<br>する？</h2>
+  <p>いまの モンスターは ずかんに のこるけど、<br>つづきは そだてられなくなるよ</p>
+  <div class="foot"><button id="askN" class="btn big">やめる</button><button id="askY" class="btn sub">たまごに する</button></div>
+</div>
+
 <div id="result" class="scr hide">
   <h2 id="rTitle"></h2>
   <div id="rCard"><img id="rImg" alt=""><b id="rName"></b><p id="rInfo"></p></div>
@@ -95,6 +102,6 @@ addEventListener('error', function (e) {
   l.firstChild.textContent = /WebGL/.test(e.message) ? 'この ブラウザは 3Dに たいおうして いません' : 'よみこみに しっぱいしました';
 }, true);
 </script>
-<script src="game.js?v=10"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ export const PART = {
 export const STYLE = { long: 'ながく', wide: 'ふとく', tap: 'かたく', zig: 'けをはやす', circ: 'みがく', hold: 'ためる' };
 // r: 育て方のレシピ（重み）。いちばん近い系統になる。atk / hp / spd はとくいな能力
 export const SPECIES = {
-  egg: { name: 'あかちゃん', r: {}, f: [], move: 'すりすり ラッシュ' },
+  egg: { name: 'ひよこ', r: {}, f: ['cface', 'cfeet', 'ctuft'], move: 'ぴよぴよ ラッシュ' },
   dragon: { name: 'ドラゴン', r: { tap: 1, wide: 1 }, f: ['dhead', 'wings', 'claws', 'feet', 'spikes'], move: 'ドラゴン ノヴァ', atk: 1.15, hp: 1.1 },
   mecha: { name: 'メカ', r: { tap: 1, circ: 1 }, f: ['antenna', 'bolts', 'cannon', 'visor'], move: 'ギガ キャノン', hp: 1.25 },
   bug: { name: 'ムシ', r: { tap: 1, long: 1 }, f: ['feelers', 'jaws', 'sting', 'feet'], move: 'どくばり れんだ', spd: 1.2 },
@@ -82,6 +82,16 @@ export class Features {
       add('rocks', rock, clay.lidMat, clay.limbVert('arm', 0.2, 0, s), [s * 0.4, 1, 0], 0.5, 'arm', 1.25); add('rocks', rock, clay.lidMat, clay.limbVert('arm', 0.5, 0, s), [0, 1, 0], 0.3, 'arm', 0.7); add('rocks', rock, clay.lidMat, hv(0.4, s * 1.4), [0, 1, 0], 0.4, 'head', 0.75);
     }
     this.dh = dragonHead(clay.lidMat, B); clay.mesh.add(this.dh); this.items.push({ f: 'dhead', g: this.dh, head: 1, part: 'head', size: 1, s: 0 });
+    { // ひよこ: つぶらな目・くちばし・ほっぺ・足・とさか
+      const blk = new THREE.MeshPhysicalMaterial({ color: '#120a08', roughness: 0.08, clearcoat: 1 }), wht = new THREE.MeshBasicMaterial({ color: '#ffffff' }), org = new THREE.MeshPhysicalMaterial({ color: '#ff7a14', roughness: 0.4, clearcoat: 0.4 }), pink = new THREE.MeshStandardMaterial({ color: '#ff8f86', roughness: 0.9 }); this.ceyes = [];
+      for (const s of [-1, 1]) {
+        this.ceyes.push(add('cface', [[sph(0.1), blk, [0, 0.03, 0]], [sph(0.03), wht, [s * -0.03, 0.115, -0.045]], [sph(0.014), wht, [s * 0.03, 0.125, 0.03]]], null, hv(1.36, s * 0.62), [0, 0, 1], 0.25, 'head', 1.15));
+        add('cface', [[rest(new THREE.SphereGeometry(0.085, 16, 10).scale(1, 0.3, 0.7)), pink, [0, 0.03, 0]]], null, hv(1.72, s * 0.86), [s * 0.3, 0, 1], 0.2, 'head', 1.15);
+        const toe = [-1, 0, 1].map((j) => [rest(new THREE.CapsuleGeometry(0.035, 0.17, 4, 8).rotateX(Math.PI / 2).rotateY(j * 0.55)), org, [j * 0.07, 0, 0.1]]); add('cfeet', [...toe, [cyl(0.045, 0.16), org, [0, 0.07, 0]]], null, () => (s > 0 ? clay.tips.legR : clay.tips.legL), [0, 1, 0], 1, 'leg', 1.15, { keep: 1 });
+      }
+      add('cface', [[rest(new THREE.ConeGeometry(0.125, 0.26, 4).rotateY(0.785).scale(1, 1, 0.72)), org, [0, 0.12, 0]]], null, hv(1.6, 0), [0, -0.15, 1], 0.95, 'head', 1.15);
+      for (const i of [-1, 0, 1]) add('ctuft', curved(0.035, 0.26, 0.1, 6), clay.lidMat, hv(0.06, 0), [i * 0.45, 1, 0.1], 1, 'head', 1.2 - Math.abs(i) * 0.3);
+    }
     add('visor', [[rest(new THREE.TorusGeometry(0.47, 0.055, 10, 40, 2.5).rotateZ(0.32).rotateX(Math.PI / 2)), this.neon, [0, 0, 0]]], null, hv(0.9, 0), [0, 1, 0], 1, 'head', 1, { visor: 1 });
     add('horn', uni, B, hv(0.72, 0), [0, 0.8, 0.7], 0.6, 'head');
     add('beak', [[rest(new THREE.ConeGeometry(0.2, 0.55, 4, 1).rotateY(0.785).scale(1.1, 1, 0.75)), B, [0, 0.16, 0]]], null, hv(1.78, 0), [0, -0.12, 1], 0.95, 'head', 1.25);
@@ -92,10 +102,11 @@ export class Features {
     add('halo', [[rest(new THREE.TorusGeometry(0.42, 0.04, 10, 48).rotateX(Math.PI / 2)), this.holy, [0, 0.35, 0]]], null, hv(0.02, 0), [0, 1, 0], 1, 'head', 1, { keep: 1 });
     for (let i = 0; i < 3; i++) { add('orbs', sph(0.13), this.holy, near(0, 0, 1), [0, 1, 0], 1, 'tail', 1, { orb: i }); add('bubbles', sph(0.16), clay.lidMat, near(0, 0, 1), [0, 1, 0], 1, 'tail', 1, { orb: i + 0.5 }); }
   }
-  set(species) { const C = this.clay; this.on = new Set(SPECIES[species].f); C.jaw = this.on.has('jaw') ? 1.75 : this.on.has('beak') ? 0.01 : 1; C.fistT = this.on.has('fists') ? 1 : 0; C.drT = species === 'dragon' ? 1 : 0; this.big = species === 'dragon' ? 1.2 : 0.85; C.boxT = species === 'mecha' ? 1 : species === 'golem' ? 0.4 : 0; C.mat.userData.u.uWob.value = species === 'slime' ? 0.03 : 0; }
+  // st: 0 ひよこ / 1 こども / 2 わかもの / 3 おとな / 4 でんせつ
+  set(species, st = 3) { const C = this.clay; const egg = species === 'egg', dra = species === 'dragon'; this.k = egg ? 1 : [1, 0.5, 0.72, 0.95, 1.15][st]; if (dra && st < 2) { this.on.delete('dhead'); this.on.add('horns'); this.on.delete('spikes'); } /* こどものドラゴンは丸い顔のまま */ C.chT = egg ? 1 : [0, 0.4, 0, 0, 0][st]; C.gk = egg ? 0.1 : [1, 0.35, 0.65, 0.9, 1.1][st]; this.on = new Set(SPECIES[species].f); C.jaw = this.on.has('jaw') ? 1.75 : this.on.has('beak') ? 0.01 : 1; C.fistT = this.on.has('fists') ? 1 : 0; C.drT = dra ? [0, 0.12, 0.62, 1, 1][st] : 0; this.big = dra ? 1.2 : 0.85; C.boxT = species === 'mecha' ? 1 : species === 'golem' ? 0.4 : 0; C.mat.userData.u.uWob.value = species === 'slime' ? 0.03 : 0; }
   update(dt, t, lv, flap) {
     for (const it of this.items) {
-      const target = this.on.has(it.f) ? it.size * (0.85 + Math.min(0.55, (lv[it.part] || 0) * 0.05)) : 0;
+      const target = this.on.has(it.f) ? it.size * (it.f[0] === 'c' && ['cface', 'cfeet', 'ctuft'].includes(it.f) ? 1 : this.k ?? 1) * (0.85 + Math.min(0.55, (lv[it.part] || 0) * 0.05)) : 0;
       it.s += (target - it.s) * (1 - Math.exp(-dt * 9)); it.g.visible = it.s > 0.02; if (!it.g.visible) continue;
       if (it.orb !== undefined) { const a = t * 1.6 + it.orb * 2.094; it.g.position.set(Math.cos(a) * 1.25, 0.25 + Math.sin(t * 2 + it.orb * 2) * 0.25, Math.sin(a) * 1.25); it.g.scale.setScalar(it.s); continue; }
       if (it.head) { const C = this.clay, L = C.limb.head; it.g.position.copy(C.headC); it.g.position.y -= 0.3 * L; it.g.position.z += 0.6 * L; it.g.scale.setScalar(Math.min(1, it.s * 1.15) * C.headR * 2.1); it.g.rotation.set(0.06 + L * 0.25 + Math.sin(t * 1.7) * 0.025, Math.sin(t * 0.9) * 0.09, 0); it.g.userData.jaw.rotation.x = 0.1 + C.mouthOpen * 0.5 + Math.sin(t * 1.7) * 0.03; continue; }
@@ -103,7 +114,8 @@ export class Features {
       if (it.wing) { it.g.position.copy(v); { const k = it.s * (it.f === 'wings' ? this.big || 1 : 1); it.g.scale.set(k * it.wing, k, k); } it.g.rotation.set(0, it.wing * (Math.sin(t * 4) * 0.25 + flap * 0.8), it.wing * Math.sin(t * 4) * 0.12); continue; }
       if (it.visor) { const h = 1 + 0.42 * this.clay.g.head; it.g.position.set(0, v.y - 0.06 * h, v.z - 0.44 * h); it.g.scale.setScalar(it.s > 0.5 ? h * 1.08 : it.s); continue; }
       if (it.keep) { it.g.position.copy(v); it.g.scale.setScalar(it.s); it.g.quaternion.identity(); continue; }
-      n.lerp(it.lean, it.k).normalize(); it.g.position.copy(v).addScaledVector(n, -0.06); it.g.quaternion.copy(q.setFromUnitVectors(up, n)); it.g.scale.setScalar(it.s);
+      if (it.f === 'cface' && this.ceyes.includes(it.g)) it.blink = t % 3.3 < 0.11; n.lerp(it.lean, it.k).normalize(); it.g.position.copy(v).addScaledVector(n, -0.06); it.g.quaternion.copy(q.setFromUnitVectors(up, n)); it.g.scale.setScalar(it.s);
+      if (it.blink) it.g.scale.z *= 0.12;
       if (it.f === 'flame') it.g.scale.y *= 1 + Math.sin(t * 23) * 0.18 + Math.sin(t * 37) * 0.1;
     }
   }
