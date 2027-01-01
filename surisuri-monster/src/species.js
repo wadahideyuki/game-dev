@@ -3,12 +3,15 @@ import * as THREE from 'three';
 import { makeSkin } from './skin.js';
 import { dragonHead, dragonWing } from './dragon.js';
 
-export const PARTS = ['head', 'arm', 'leg', 'tail'];
+export const PARTS = ['head', 'arm', 'leg', 'tail']; // 攻撃に使う部位
+export const GROW = [...PARTS, 'neck', 'back']; // 育てられる部位
 // ang: バトルでその部位の攻撃が出る、こする向き（度。0=よこ 90=たて -45=／ 45=＼）
 export const PART = {
   head: { name: 'あたま', at: [0, 0.9, 0.35], yaw: 0, ang: 90 },
   arm: { name: 'うで', at: [0.98, 0.1, 0.15], yaw: 0, ang: 0 },
   leg: { name: 'あし', at: [0.44, -0.85, 0.2], yaw: 0, ang: -45 },
+  neck: { name: 'くび', at: [0, 0.68, 0.73], yaw: 0.35 },
+  back: { name: 'せなか', at: [0, 0.3, -0.95], yaw: 2.75 },
   tail: { name: 'しっぽ', at: [0, -0.3, -0.95], yaw: 2.55, ang: 45 },
 };
 export const STYLE = { long: 'ながく', wide: 'ふとく', tap: 'かたく', zig: 'けをはやす', circ: 'みがく', hold: 'ためる' };
@@ -97,21 +100,23 @@ export class Features {
     add('beak', [[rest(new THREE.ConeGeometry(0.2, 0.55, 4, 1).rotateY(0.785).scale(1.1, 1, 0.75)), B, [0, 0.16, 0]]], null, hv(1.78, 0), [0, -0.12, 1], 0.95, 'head', 1.25);
     for (const i of [-1, 0, 1]) add('crest', curved(0.11, 0.55, -0.35), clay.lidMat, hv(0.35, i < 0 ? 0 : Math.PI), [0, 1, -0.3 * i - 0.2], 0.8, 'head', 1.2 - Math.abs(i) * 0.25);
     [hv(0.35, Math.PI), hv(1.15, Math.PI), near(0, 0.35, -0.94), near(0, 0.12, -1), clay.limbVert('tail', 0.3, -1.57), clay.limbVert('tail', 0.5, -1.57), clay.limbVert('tail', 0.68, -1.57)].forEach((i, j) => add('spikes', spike, B, i, [0, 0.8, -0.5], 0.3, 'tail', [0.9, 1.05, 1.1, 1, 0.9, 0.7, 0.5][j]));
+    for (const [q, z] of [[0.24, 0.8], [0.15, 0.95], [0.06, 1.05]]) add('spikes', spike, B, clay.limbVert('head', q, Math.PI), [0, 0.5, -0.8], 0.4, 'tail', z);
+    this.span = 0;
     add('sting', sting, B, () => clay.tips.tail, [0, 0.8, -0.6], 0.6, 'tail');
     add('flame', curved(0.17, 0.6, 0), this.fire, () => clay.tips.tail, [0, 1, -0.2], 0.9, 'tail');
     add('halo', [[rest(new THREE.TorusGeometry(0.42, 0.04, 10, 48).rotateX(Math.PI / 2)), this.holy, [0, 0.35, 0]]], null, hv(0.02, 0), [0, 1, 0], 1, 'head', 1, { keep: 1 });
     for (let i = 0; i < 3; i++) { add('orbs', sph(0.13), this.holy, near(0, 0, 1), [0, 1, 0], 1, 'tail', 1, { orb: i }); add('bubbles', sph(0.16), clay.lidMat, near(0, 0, 1), [0, 1, 0], 1, 'tail', 1, { orb: i + 0.5 }); }
   }
   // st: 0 ひよこ / 1 こども / 2 わかもの / 3 おとな / 4 でんせつ
-  set(species, st = 3) { const C = this.clay; const egg = species === 'egg', dra = species === 'dragon'; this.k = egg ? 1 : [1, 0.5, 0.72, 0.95, 1.15][st]; if (dra && st < 2) { this.on.delete('dhead'); this.on.add('horns'); this.on.delete('spikes'); } /* こどものドラゴンは丸い顔のまま */ C.chT = egg ? 1 : [0, 0.4, 0, 0, 0][st]; C.gk = egg ? 0.1 : [1, 0.35, 0.65, 0.9, 1.1][st]; this.on = new Set(SPECIES[species].f); C.jaw = this.on.has('jaw') ? 1.75 : this.on.has('beak') ? 0.01 : 1; C.fistT = this.on.has('fists') ? 1 : 0; C.drT = dra ? [0, 0.12, 0.62, 1, 1][st] : 0; this.big = dra ? 1.2 : 0.85; C.boxT = species === 'mecha' ? 1 : species === 'golem' ? 0.4 : 0; C.mat.userData.u.uWob.value = species === 'slime' ? 0.03 : 0; }
+  set(species, st = 3) { const C = this.clay; const egg = species === 'egg', dra = species === 'dragon'; this.k = egg ? 1 : [1, 0.5, 0.72, 0.95, 1.15][st]; if (dra && st < 2) { this.on.delete('dhead'); this.on.add('horns'); this.on.delete('spikes'); } /* こどものドラゴンは丸い顔のまま */ C.chT = egg ? 1 : [0, 0.4, 0, 0, 0][st]; C.gk = egg ? 0.1 : [1, 0.35, 0.65, 0.9, 1.1][st]; this.on = new Set(SPECIES[species].f); C.jaw = this.on.has('jaw') ? 1.75 : this.on.has('beak') ? 0.01 : 1; C.fistT = this.on.has('fists') ? 1 : 0; C.drT = dra ? [0, 0.12, 0.62, 1, 1][st] : 0; this.big = dra || species === 'akuma' ? 1.2 : 1; this.feather = ['egg', 'bird', 'beast', 'spirit', 'youkai'].includes(species); C.boxT = species === 'mecha' ? 1 : species === 'golem' ? 0.4 : 0; C.mat.userData.u.uWob.value = species === 'slime' ? 0.03 : 0; }
   update(dt, t, lv, flap) {
     for (const it of this.items) {
-      const target = this.on.has(it.f) ? it.size * (it.f[0] === 'c' && ['cface', 'cfeet', 'ctuft'].includes(it.f) ? 1 : this.k ?? 1) * (0.85 + Math.min(0.55, (lv[it.part] || 0) * 0.05)) : 0;
+      const fly = it.f === 'wings' || it.f === 'fwings', target = fly ? ((lv.back || 0) >= 1 && (it.f === 'fwings') === this.feather ? (0.34 + 0.8 * this.clay.g.back) * (this.big || 1) : 0) : this.on.has(it.f) ? it.size * (it.f[0] === 'c' && ['cface', 'cfeet', 'ctuft'].includes(it.f) ? 1 : this.k ?? 1) * (0.85 + Math.min(0.55, (lv[it.part] || 0) * 0.05)) : 0;
       it.s += (target - it.s) * (1 - Math.exp(-dt * 9)); it.g.visible = it.s > 0.02; if (!it.g.visible) continue;
       if (it.orb !== undefined) { const a = t * 1.6 + it.orb * 2.094; it.g.position.set(Math.cos(a) * 1.25, 0.25 + Math.sin(t * 2 + it.orb * 2) * 0.25, Math.sin(a) * 1.25); it.g.scale.setScalar(it.s); continue; }
       if (it.head) { const C = this.clay, L = C.limb.head; it.g.position.copy(C.headC); it.g.position.y -= 0.3 * L; it.g.position.z += 0.6 * L; it.g.scale.setScalar(Math.min(1, it.s * 1.15) * C.headR * 2.1); it.g.rotation.set(0.06 + L * 0.25 + Math.sin(t * 1.7) * 0.025, Math.sin(t * 0.9) * 0.09, 0); it.g.userData.jaw.rotation.x = 0.1 + C.mouthOpen * 0.5 + Math.sin(t * 1.7) * 0.03; continue; }
       const i = typeof it.anchor === 'function' ? it.anchor() : it.anchor; this.clay.anchor(i, v, n);
-      if (it.wing) { it.g.position.copy(v); { const k = it.s * (it.f === 'wings' ? this.big || 1 : 1); it.g.scale.set(k * it.wing, k, k); } it.g.rotation.set(0, it.wing * (Math.sin(t * 4) * 0.25 + flap * 0.8), it.wing * Math.sin(t * 4) * 0.12); continue; }
+      if (it.wing) { it.g.position.copy(v); { const k = it.s, q = this.clay.st.back; this.span = k; it.g.scale.set(k * it.wing * (1 + 0.45 * q), k * (1 - 0.3 * q), k); } /* ながく=よこ幅, ふとく=たて幅 */ it.g.rotation.set(0, it.wing * (Math.sin(t * 4) * 0.25 + flap * 0.8), it.wing * Math.sin(t * 4) * 0.12); continue; }
       if (it.visor) { const h = 1 + 0.42 * this.clay.g.head; it.g.position.set(0, v.y - 0.06 * h, v.z - 0.44 * h); it.g.scale.setScalar(it.s > 0.5 ? h * 1.08 : it.s); continue; }
       if (it.keep) { it.g.position.copy(v); it.g.scale.setScalar(it.s); it.g.quaternion.identity(); continue; }
       if (it.f === 'cface' && this.ceyes.includes(it.g)) it.blink = t % 3.3 < 0.11; n.lerp(it.lean, it.k).normalize(); it.g.position.copy(v).addScaledVector(n, -0.06); it.g.quaternion.copy(q.setFromUnitVectors(up, n)); it.g.scale.setScalar(it.s);

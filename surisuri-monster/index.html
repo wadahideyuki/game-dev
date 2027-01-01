@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -35,6 +35,7 @@
     <div id="shape"><span id="spT">たまご</span></div>
     <div class="lv"><b id="lvT">Lv.1</b><span id="matT">ねんど</span></div>
     <div id="near"><span><b></b><em></em></span><span><b></b><em></em></span><span><b></b><em></em></span></div>
+    <button id="goal"><b id="goalT"></b><span id="goalN"></span></button>
   </div>
   <div id="guide"><i class="l"></i><i class="t"></i></div>
   <div class="top">
@@ -44,7 +45,7 @@
   <div class="bot">
     <div id="how"><span data-g="long"><svg viewBox="-12 -12 24 24"><path d="M-10 0h20M-10 0l5-5M-10 0l5 5M10 0l-5-5M10 0l-5 5"/></svg><b>ながく</b><em>のばす むき</em></span><span data-g="wide"><svg viewBox="-12 -12 24 24"><path d="M-10 0h20M-10 0l5-5M-10 0l5 5M10 0l-5-5M10 0l-5 5"/></svg><b>ふとく</b><em>よこぎる</em></span><span data-g="tap"><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="3" class="f"/></svg><b>かたく</b><em></em></span><span data-g="zig"><svg viewBox="-12 -12 24 24"><path d="M-10 5l5-10 5 10 5-10 5 10"/></svg><b>けをはやす</b><em></em></span><span data-g="circ"><svg viewBox="-12 -12 24 24"><path d="M1-9a9 9 0 1 1-8 5M-10-8l3 5 5-3"/></svg><b>みがく</b><em></em></span><span data-g="hold"><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="6" class="f"/></svg><b>ためる</b><em></em></span></div>
     <div id="parts">
-      <button data-p="head"><b>あたま</b><span></span><i><u></u></i></button><button data-p="arm"><b>うで</b><span></span><i><u></u></i></button><button data-p="leg"><b>あし</b><span></span><i><u></u></i></button><button data-p="tail"><b>しっぽ</b><span></span><i><u></u></i></button>
+      <button data-p="head"><b>あたま</b><span></span><i><u></u></i></button><button data-p="neck"><b>くび</b><span></span><i><u></u></i></button><button data-p="arm"><b>うで</b><span></span><i><u></u></i></button><button data-p="back"><b>せなか</b><span></span><i><u></u></i></button><button data-p="leg"><b>あし</b><span></span><i><u></u></i></button><button data-p="tail"><b>しっぽ</b><span></span><i><u></u></i></button>
     </div>
     <div class="row"><button id="round" class="btn sub">そだてなおす</button><button id="done" class="btn">たたかう！</button></div>
   </div>
@@ -71,6 +72,11 @@
 
 <div id="hint" class="hide"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M24 44V12a7 7 0 0 1 14 0v22l15 4c5 1 7 5 6 10l-3 17c-1 6-5 11-12 11H33c-5 0-8-2-11-6L8 53c-3-4 0-9 5-9 3 0 5 1 7 3z"/></svg><p id="hintT"></p></div>
 <div id="call"></div>
+
+<div id="pick" class="scr hide">
+  <h2>めざす けいとう</h2><div id="pickL"></div>
+  <div class="foot"><button id="pickX" class="btn sub">きめない</button></div>
+</div>
 
 <div id="ask" class="scr hide">
   <h2>あたらしい たまごに<br>する？</h2>
@@ -103,6 +109,6 @@ addEventListener('error', function (e) {
   l.firstChild.textContent = /WebGL/.test(e.message) ? 'この ブラウザは 3Dに たいおうして いません' : 'よみこみに しっぱいしました';
 }, true);
 </script>
-<script src="game.js?v=17"></script>
+<script src="game.js?v=18"></script>
 </body>
 </html>
