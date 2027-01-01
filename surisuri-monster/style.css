@@ -187,3 +187,13 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 #shapes .hot { background: var(--fire); border-color: #fff; animation: beat .32s infinite; } #shapes .tired { opacity: .4; }
 @media (min-width: 700px) and (min-height: 600px) { #shapes svg { width: 32px; height: 32px; } #shapes b { font-size: 17px; } #shapes em i { width: 9px; height: 9px; } }
 @media (orientation: landscape) and (max-height: 520px) { #shapes { position: absolute; right: 12px; top: 62px; grid-template-columns: 1fr; margin: 0; width: 92px; } #shapes svg { width: 20px; height: 20px; } #shapes b { font-size: 11px; } #shapes span { padding: 3px 6px; } }
+
+#how { grid-template-columns: repeat(4, minmax(0, 1fr)); } #how b { font-size: min(3.7vw, 16px); } #how em { font: 800 min(3.4vw, 14px) Maru; color: var(--sun); opacity: 1; letter-spacing: 0; }
+#parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; } #parts button { width: calc(25% - 4px); padding: 6px 2px 8px; } #parts b { font-size: min(4vw, 19px); }
+#fsp { font-size: 14px; } #fsp em { color: #58d8ff; font-size: 18px; } #ctr.foe b { color: #ff9a6a; } #ctr.foe i { display: none; } #ctr b { font-size: min(6vw, 26px); } #ctr.big b { font-size: min(6.6vw, 30px); }
+@media (min-width: 700px) and (min-height: 600px) { #ctr b { font-size: 34px; } #ctr.big b { font-size: 40px; } #how em { font-size: 17px; } #how b { font-size: 18px; } }
+@media (orientation: landscape) { #how { grid-template-columns: repeat(2, 1fr); } } @media (orientation: landscape) and (max-height: 520px) { #parts button { padding: 3px 1px 5px; } #how em { font-size: 10px; } #ctr b, #ctr.big b { font-size: 20px; } #fsp { font-size: 12px; } }
+
+#foeSp { color: #58d8ff; font-size: 18px; } #battle.foeT #tips, #battle.foeT #shapes { opacity: .12; }
+@media (orientation: portrait) { #near { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) { #how { grid-template-columns: repeat(4, 1fr); } #how span { padding: 2px 1px 3px !important; display: grid; grid-template-columns: 1fr; justify-items: center; } #how svg { grid-row: auto; } #how b { font-size: 10px; } #parts { flex-wrap: nowrap; gap: 3px; } #parts button { width: auto; flex: 1 1 0; border-width: 2px; border-radius: 9px; } #parts b { font-size: 10px; } }

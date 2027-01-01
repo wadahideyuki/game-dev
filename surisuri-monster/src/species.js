@@ -4,7 +4,7 @@ import { makeSkin } from './skin.js';
 import { dragonHead, dragonWing } from './dragon.js';
 
 export const PARTS = ['head', 'arm', 'leg', 'tail']; // 攻撃に使う部位
-export const GROW = [...PARTS, 'neck', 'back']; // 育てられる部位
+export const GROW = [...PARTS, 'neck', 'back', 'body']; // 育てられる部位
 // ang: バトルでその部位の攻撃が出る、こする向き（度。0=よこ 90=たて -45=／ 45=＼）
 export const PART = {
   head: { name: 'あたま', at: [0, 0.9, 0.35], yaw: 0, ang: 90 },
@@ -12,22 +12,25 @@ export const PART = {
   leg: { name: 'あし', at: [0.44, -0.85, 0.2], yaw: 0, ang: -45 },
   neck: { name: 'くび', at: [0, 0.68, 0.73], yaw: 0.35 },
   back: { name: 'せなか', at: [0, 0.3, -0.95], yaw: 2.75 },
+  body: { name: 'どうたい', at: [0, -0.1, 0.98], yaw: 0.25 },
   tail: { name: 'しっぽ', at: [0, -0.3, -0.95], yaw: 2.55, ang: 45 },
 };
-export const STYLE = { long: 'ながく', wide: 'ふとく', tap: 'かたく', zig: 'けをはやす', circ: 'みがく', hold: 'ためる' };
+export const STYLE = { long: 'ながく', wide: 'ふとく', circ: 'みがく', zig: 'ふわふわ' };
+// 育て方 → のびる能力
+export const STAT = { long: 'はやさ', wide: 'パワー', circ: 'ぼうぎょ', zig: 'かいひ' };
 // r: 育て方のレシピ（重み）。いちばん近い系統になる。atk / hp / spd はとくいな能力
 export const SPECIES = {
   egg: { name: 'ひよこ', r: {}, f: ['cface', 'cfeet', 'ctuft'], move: 'ぴよぴよ ラッシュ' },
-  dragon: { name: 'ドラゴン', r: { tap: 1, wide: 1 }, f: ['dhead', 'wings', 'claws', 'feet', 'spikes'], move: 'ドラゴン ノヴァ', atk: 1.15, hp: 1.1 },
-  mecha: { name: 'メカ', r: { tap: 1, circ: 1 }, f: ['antenna', 'bolts', 'cannon', 'visor'], move: 'ギガ キャノン', hp: 1.25 },
-  bug: { name: 'ムシ', r: { tap: 1, long: 1 }, f: ['feelers', 'jaws', 'sting', 'feet'], move: 'どくばり れんだ', spd: 1.2 },
-  golem: { name: 'ゴーレム', r: { tap: 1 }, f: ['rocks', 'fists'], move: 'メガトン ラッシュ', hp: 1.3 },
+  dragon: { name: 'ドラゴン', r: { wide: 1, circ: 1 }, f: ['dhead', 'wings', 'claws', 'feet', 'spikes'], move: 'ドラゴン ノヴァ', atk: 1.15, hp: 1.1 },
+  mecha: { name: 'メカ', r: { long: 1, circ: 1 }, f: ['antenna', 'bolts', 'cannon', 'visor'], move: 'ギガ キャノン', hp: 1.25 },
+  bug: { name: 'ムシ', r: { long: 1, circ: 1, zig: 1 }, f: ['feelers', 'jaws', 'sting', 'feet'], move: 'どくばり れんだ', spd: 1.2 },
+  golem: { name: 'ゴーレム', r: { wide: 1, circ: 1, zig: 1 }, f: ['rocks', 'fists'], move: 'メガトン ラッシュ', hp: 1.3 },
   giant: { name: 'きょじん', r: { wide: 1 }, f: ['fists', 'horn'], move: 'じしん パンチ', atk: 1.2 },
-  beast: { name: 'けもの', r: { zig: 1, wide: 0.45 }, f: ['ears', 'claws', 'feet'], move: 'しっぷう クロー', spd: 1.15, atk: 1.05 },
+  beast: { name: 'けもの', r: { zig: 1, wide: 1 }, f: ['ears', 'claws', 'feet'], move: 'しっぷう クロー', spd: 1.15, atk: 1.05 },
   bird: { name: 'トリ', r: { zig: 1, long: 1 }, f: ['beak', 'crest', 'fwings', 'feet'], move: 'ハリケーン ダイブ', spd: 1.25 },
-  youkai: { name: 'ようかい', r: { zig: 1, hold: 1 }, f: ['ears', 'orbs', 'flame', 'claws'], move: 'きつねび らんぶ', atk: 1.1, spd: 1.1 },
-  akuma: { name: 'あくま', r: { hold: 1, wide: 1 }, f: ['horns', 'wings', 'sting', 'claws'], move: 'ダーク ノヴァ', atk: 1.25 },
-  spirit: { name: 'せいれい', r: { hold: 1, circ: 0.4 }, f: ['halo', 'orbs'], move: 'ほしの いのり', hp: 1.1, atk: 1.1 },
+  youkai: { name: 'ようかい', r: { zig: 1 }, f: ['ears', 'orbs', 'flame', 'claws'], move: 'きつねび らんぶ', atk: 1.1, spd: 1.1 },
+  akuma: { name: 'あくま', r: { long: 1, wide: 1 }, f: ['horns', 'wings', 'sting', 'claws'], move: 'ダーク ノヴァ', atk: 1.25 },
+  spirit: { name: 'せいれい', r: { zig: 1, circ: 1 }, f: ['halo', 'orbs'], move: 'ほしの いのり', hp: 1.1, atk: 1.1 },
   serpent: { name: 'だいじゃ', r: { long: 1 }, f: ['spikes', 'jaw', 'horns'], move: 'たつまき テール', spd: 1.2 },
   slime: { name: 'スライム', r: { circ: 1 }, f: ['bubbles'], move: 'ぷるぷる ストーム', hp: 1.2 },
 };
