@@ -7,7 +7,7 @@ import { uTime, lerpSkin, MATS } from './skin.js';
 import { Clay } from './clay.js';
 import { FOES, buildFoe } from './creature.js';
 import { buildWorld, Fx } from './world.js';
-import { PARTS, PART, SPECIES, speciesOf, Features } from './species.js';
+import { PARTS, PART, STYLE, SPECIES, speciesOf, rank, missing, Features } from './species.js';
 import { Gesture, TECH } from './gesture.js';
 import * as au from './audio.js';
 
@@ -105,7 +105,7 @@ function goTitle() {
 }
 const titleCam = () => cam.aspect > 1.15 ? [0.1, 0.1, 6.9, -1.35, 1.75, 0] : [0.1, 0.1, fit(6.8, 4.1), 0, 1.95, 0];
 // タイトル用に育ちきったドラゴンを見せる
-function decorate() { G.sp = 'all'; G.parts = { head: 50, arm: 50, leg: 50, tail: 60 }; feats.set('all'); clay.setGrow(G.parts, true); }
+function decorate() { G.sp = 'dragon'; G.parts = { head: 50, arm: 50, leg: 50, tail: 60 }; G.sh = newSh(); G.tech = { ...newTech(), tap: 30 }; feats.set('dragon'); clay.furT = 0; clay.setGrow(G.parts, true); }
 
 // ---------- そだてる（けいけんちを使って部位をこする） ----------
 const S = { on: false, unit: 0, n: 0, resolve: null, part: 'head', sp: '', done: 0 };
@@ -113,6 +113,10 @@ const START_EXP = 16; // さいしょは1段階ぶんだけ
 const PER_LV = 16; // 全体レベルひとつに必要なけいけんち
 const newSh = () => Object.fromEntries(PARTS.map((k) => [k, [0, 0]])); // [ながく, ふとく] に使った量
 const newTech = () => ({ tap: 0, zig: 0, circ: 0, hold: 0 });
+// 育て方ごとの合計量。これの比で系統が決まる
+const styles = () => ({ long: PARTS.reduce((s, k) => s + G.sh[k][0], 0), wide: PARTS.reduce((s, k) => s + G.sh[k][1], 0), ...G.tech });
+const soft = (x) => 1 - Math.exp(-x / 22);
+const look = () => ({ hard: soft(G.tech.tap || 0), shine: soft(G.tech.circ || 0), aura: soft(G.tech.hold || 0), mecha: G.sp === 'mecha' });
 const style = (k) => { const [l, t] = G.sh[k]; return (l - t) / (l + t + 5); }; // +1 ながい … -1 ふとい
 const styleName = (k) => { const s = style(k); return s > 0.3 ? 'ながい' : s < -0.3 ? 'ふとい' : ''; };
 const plv = (k) => Math.floor(G.parts[k] / 7); // 部位レベル
@@ -121,11 +125,11 @@ async function sculpt(first) {
   mode = 'sculpt'; au.setMode('calm'); ['title', 'result', 'battle'].forEach((i) => show(i, false));
   spawnFoe(G.stage); clay.openT = first ? 0 : 1; clay.mouthOpen = 0;
   if (first) {
-    clay.reset(); G.lv = 1; G.power = 0; G.mat = 0; G.exp = START_EXP; G.parts = { head: 0, arm: 0, leg: 0, tail: 0 }; G.sh = newSh(); G.tech = newTech(); feats.zig = 0; S.sp = ''; setSpecies(true);
+    clay.reset(); G.lv = 1; G.power = 0; G.mat = 0; G.exp = START_EXP; G.parts = { head: 0, arm: 0, leg: 0, tail: 0 }; G.sh = newSh(); G.tech = newTech(); S.sp = ''; setSpecies(true);
     lerpSkin(clay.mat, MATS[0], 1); lerpSkin(clay.lidMat, MATS[0], 1);
   }
   heroS.yaw = heroS.yawT = 0; heroS.tilt = heroS.roll = 0; heroS.scale = 1; clay.measure(); placeOnPedestal(true); world.pedestal.position.y = 0;
-  setCam(...sculptCam(), 3.5); $('foeName').textContent = foe.label; $('weakT').textContent = PART[foe.def.weak].name; $('elT').textContent = foe.def.el; $('elM').textContent = TECH[foe.def.elT].name; for (const e of $('how').children) e.classList.toggle('star', e.dataset.g === foe.def.elT);
+  setCam(...sculptCam(), 3.5); $('foeName').textContent = foe.label; $('weakT').textContent = PART[foe.def.weak].name; $('elT').textContent = foe.def.el; $('elM').textContent = TECH[foe.def.elT].move; for (const e of $('how').children) e.classList.toggle('star', e.dataset.g === foe.def.elT);
   Object.assign(S, { on: true, unit: 0, n: 0, done: 0, pend: 0, cur: '', max: G.exp, rubbed: false }); selectPart(first ? 'arm' : foe.def.weak); hudSculpt(); show('sculpt');
   hint(first ? 'すきな ところを すりすり！\nうごかしかたで わざが かわる' : 'もっと そだてよう！', cam.aspect > 1 ? '36%' : '45%');
   await new Promise((r) => (S.resolve = r)); S.on = false; au.rub(0); hint(''); show('sculpt', false);
@@ -138,11 +142,15 @@ function hudSculpt() {
   for (const b of $('parts').children) { const k = b.dataset.p; b.children[1].textContent = 'Lv.' + plv(k) + ' ' + styleName(k); b.children[2].firstChild.style.transform = `scaleX(${(G.parts[k] % 7) / 7})`; }
   { const a = limbAxis(S.part), [x, y] = S.part === 'head' ? toScreen(heroS.pos.clone().add(V(0, clay.info.top * 0.72, 0.3))) : toScreen(clay.anchor(clay.tips[{ arm: 'armR', leg: 'legR', tail: 'tail' }[S.part]], V(0, 0, 0)).applyMatrix4(clay.mesh.matrixWorld)); $('guide').style.left = x + 'px'; $('guide').style.top = y + 'px'; $('guide').style.transform = `rotate(${Math.atan2(a[1], a[0])}rad)`; $('guide').classList.toggle('off', P.id !== null && P.onClay); }
   for (const e of $('how').children) { const g = e.dataset.g; if (TECH[g]) e.children[2].textContent = 'Lv.' + techLv(g); }
+  { // 近い系統と、もっと近づく育て方
+    const a = styles(), tot = Object.values(a).reduce((x, y) => x + y, 0); $('near').style.visibility = tot < 2 ? 'hidden' : 'visible';
+    if (tot >= 2) { const R = rank(a).slice(0, 3); [...$('near').children].forEach((e, i) => { const [id, p] = R[i], pc = Math.round(Math.max(0, p) ** 3 * 100); e.children[0].textContent = SPECIES[id].name; e.children[1].textContent = pc < 97 ? `+${STYLE[missing(id, a)]}` : 'かんぺき！'; e.style.setProperty('--w', pc + '%'); }); }
+  }
   $('spT').textContent = SPECIES[G.sp].name; $('lvT').textContent = 'Lv.' + G.lv; $('matT').textContent = MATS[G.mat].name;
   $('sec').textContent = Math.ceil(G.exp); $('clock').style.setProperty('--p', S.max ? G.exp / S.max : 0);
 }
 function setSpecies(quiet) {
-  const s = speciesOf(G.parts); if (s === G.sp && !quiet) return; G.sp = s; feats.set(s); if (quiet) return;
+  clay.furT = soft(G.tech.zig || 0) * 1.1; const s = speciesOf(styles()); if (s === G.sp && !quiet) return; G.sp = s; feats.set(s); if (quiet) return;
   const nw = !save.sp.includes(s); if (nw) { save.sp.push(s); store(); }
   au.sfx.charge(3); flash(0.45, '#ffe9a8'); fx.ring(heroS.pos, '#ffe9a8', 4, 0.5, false, cam); fx.spark(heroS.pos, '#ffd23c', 50, 6, 0.17, 0.8, 4); shake = Math.max(shake, 0.2); heroS.sqV += 6; buzz([20, 20, 50]);
   call(SPECIES[s].name + '！', '#ffd23c', 1.2, nw ? 'しんしゅ はっけん' : 'しゅぞく へんか');
@@ -159,7 +167,7 @@ function levelUp() {
 // けいけんちを全部もどして、育て直す
 async function respec() {
   if (!S.on || S.rounding) return; S.rounding = true; au.sfx.swing(); heroS.sqV -= 7; const t = PARTS.reduce((s, k) => s + G.parts[k], 0);
-  await tween(0.45, () => clay.relax(0.2)); G.exp += t; S.max = G.exp; S.done = 0; for (const k of PARTS) G.parts[k] = 0; clay.setGrow(G.parts); G.sh = newSh(); G.tech = newTech(); feats.zig = 0; for (const k of PARTS) clay.stT[k] = 0; G.sp = ''; G.sp = 'egg'; feats.set('egg'); S.refund = t; hudSculpt(); S.rounding = false;
+  await tween(0.45, () => clay.relax(0.2)); G.exp += t; S.max = G.exp; S.done = 0; for (const k of PARTS) G.parts[k] = 0; clay.setGrow(G.parts); G.sh = newSh(); G.tech = newTech(); for (const k of PARTS) clay.stT[k] = 0; G.sp = ''; G.sp = 'egg'; feats.set('egg'); S.refund = t; hudSculpt(); S.rounding = false;
 }
 
 // ---------- 指の入力 ----------
@@ -204,23 +212,24 @@ function train(t, a) {
     const was = styleName(part), ax = limbAxis(part), lg = axisDiff(a, Math.atan2(ax[1], ax[0])) < 0.785; G.sh[part][lg ? 0 : 1] += use; clay.stT[part] = style(part); S.cur = lg ? 'long' : 'wide';
     const is = styleName(part); if (is && is !== was) { num(at, is === 'ながい' ? 'ながく なった！' : 'ふとく なった！', 'tx'); au.sfx.charge(2); }
   } else learn(t, use, at);
+  setSpecies();
   for (const e of $('how').children) e.classList.toggle('on', e.dataset.g === S.cur);
 }
 const techLv = (t) => Math.floor((G.tech[t] || 0) / 6);
 function learn(t, use, at) {
   const b = techLv(t); S.cur = t; G.tech[t] += use; fx.ring(at, TECH[t].color, 1.5, 0.3, false, cam); fx.spark(at, TECH[t].color, 16, 4, 0.14, 0.5, 2); heroS.sqV += 3;
-  if (techLv(t) > b) { num(at, `${TECH[t].move} Lv.${techLv(t)}`, 'tx'); au.sfx.charge(3); feats.zig = techLv('zig'); flash(0.2, TECH[t].color); }
+  if (techLv(t) > b) { num(at, `${TECH[t].move} Lv.${techLv(t)}`, 'tx'); au.sfx.charge(3); flash(0.2, TECH[t].color); }
   for (const e of $('how').children) e.classList.toggle('on', e.dataset.g === S.cur);
 }
-function spend(use, part) { const b = plv(part); G.exp = Math.max(0, G.exp - use); G.parts[part] += use; clay.setGrow(G.parts); if (S.refund > 0) S.refund -= use; else G.power += use; if (plv(part) > b) { au.sfx.charge(1); num(tmp2, `${PART[part].name} Lv.${plv(part)}`, 'tx'); } S.rubbed = true; hint(''); if (G.power >= PER_LV) levelUp(); setSpecies(); }
+function spend(use, part) { const b = plv(part); G.exp = Math.max(0, G.exp - use); G.parts[part] += use; clay.setGrow(G.parts); if (S.refund > 0) S.refund -= use; else G.power += use; if (plv(part) > b) { au.sfx.charge(1); num(tmp2, `${PART[part].name} Lv.${plv(part)}`, 'tx'); } S.rubbed = true; hint(''); if (G.power >= PER_LV) levelUp(); }
 function touchPart() { const i = clay.pick(localRay(P.x, P.y)); if (i < 0) return null; tmp2.fromArray(clay.pos, i * 3).applyMatrix4(clay.mesh.matrixWorld); const p = clay.partOf(i); if (p !== S.part) selectPart(p, false); return p; }
 function tapClay() { // トントンたたいて鍛える → かたくなる
   const p = touchPart(); if (!p) return; if (G.exp <= 0) { num(tmp2, 'けいけんちが ない！', 'sm'); return; } const use = Math.min(G.exp, 2);
-  au.sfx.strike('arm', Math.floor(G.tech.tap), false); buzz(15); heroS.sqV -= 4; shake = Math.max(shake, 0.07); learn('tap', use, tmp2.clone()); spend(use, p);
+  au.sfx.strike('arm', Math.floor(G.tech.tap), false); buzz(15); heroS.sqV -= 4; shake = Math.max(shake, 0.07); learn('tap', use, tmp2.clone()); spend(use, p); setSpecies();
 }
 // おしっぱなし: 育成では「はどう」をためる / バトルではビームのため
 function holding(dt) {
-  if (mode === 'sculpt' && S.on && P.onClay && G.exp > 0) { const p = touchPart(); if (!p) return; fx.gather(tmp2, TECH.hold.color, 2, 1.1); S.ht = (S.ht || 0) + dt; const use = Math.min(G.exp, dt * 6); S.hp = (S.hp || 0) + use; spend(use, p); if (S.ht > 0.35) { S.ht = 0; au.sfx.orb(S.n++ % 10); learn('hold', S.hp, tmp2.clone()); S.hp = 0; } }
+  if (mode === 'sculpt' && S.on && P.onClay && G.exp > 0) { const p = touchPart(); if (!p) return; fx.gather(tmp2, TECH.hold.color, 2, 1.1); S.ht = (S.ht || 0) + dt; const use = Math.min(G.exp, dt * 6); S.hp = (S.hp || 0) + use; spend(use, p); if (S.ht > 0.35) { S.ht = 0; au.sfx.orb(S.n++ % 10); learn('hold', S.hp, tmp2.clone()); S.hp = 0; setSpecies(); } }
   else if (mode === 'battle' && B.on && B.rush <= 0 && !B.dg && B.hurt <= 0) { const was = B.charge; B.charge = Math.min(1, B.charge + dt / 0.75); B.last = 9; fx.gather(heroC(), TECH.hold.color, 3, 1.3); if (was < 1 && B.charge >= 1) { au.sfx.charge(3); fx.ring(heroC(), TECH.hold.color, 2.4, 0.3, false, cam); num(heroC().add(V(0, 0.9, 0)), 'はなせ！', 'tx'); } }
 }
 // 部位の根もとから先への、画面上の向き
@@ -250,7 +259,7 @@ function rubClay(dt, L) {
   if (L > 0.006) fx.spark(tmp2, S.cur && TECH[S.cur] ? TECH[S.cur].color : S.along > 0.707 ? '#58d8ff' : '#ff8a2a', L > 0.03 ? 5 : 2, 2.6, 0.08, 0.5, 7, 0.4);
   if (S.unit > 0.8) { S.unit = 0; S.n++; au.sfx.tick(S.n); buzz(6); }
   if (plv(part) > before) { au.sfx.charge(1); num(tmp2, `${PART[part].name} Lv.${plv(part)}`, 'tx'); heroS.sqV += 3; fx.ring(tmp2, '#ffe9a8', 1.3, 0.3, false, cam); }
-  if (G.power >= PER_LV) levelUp(); setSpecies();
+  if (G.power >= PER_LV) levelUp();
 }
 
 // ---------- バトル: こする=連続攻撃 / スワイプ=回避 ----------
@@ -268,8 +277,8 @@ async function battle() {
   const st = G.stage, d = foe.def, i = clay.info, lv = partLv();
   Object.assign(B, { on: false, over: false, t: 0, eng: 0, last: 9, cool: 0, combo: 0, seq: 0, side: 1, gauge: B.gauge || 0, rush: 0, rushU: 0, n: 0, dg: null, dgCool: 0, hurt: 0, yaw: 0, spin: 0, hop: 0,
     charge: 0, tut: save.tut ? -1 : 0, open: 0, elSaid: 0, lastT: '', rep: 0, wk: 0, told: {}, sd: 1, mk: null, brk: 0, miss: 0, cadP: 1, st: 'idle', next: st ? 1.7 : 3.2, tele: 0, act: null, ai: 0, stun: 0, shots: [], lv,
-    eMax: Math.round(300 * (1 + 0.6 * st + 0.1 * st * st) * (d.boss ? 1.4 : 1)), pMax: Math.round(100 + 9 * G.lv + 26 * Math.sqrt(techLv('tap')) + PARTS.reduce((s, k) => s + Math.max(0, -style(k)) * 16, 0)), atk: 7 * (1 + 0.2 * (G.lv - 1)), cad: 0.19 / (1 + 0.035 * lv.leg), hitP: 23 * (1 + 0.34 * st + 0.022 * st * st) * (d.boss ? 1.2 : 1) });
-  B.eHp = B.eMax; B.pHp = B.pMax; clay.openT = 1;
+    eMax: Math.round(330 * (1 + 0.6 * st + 0.1 * st * st) * (d.boss ? 1.4 : 1)), pMax: Math.round(100 + 9 * G.lv + 18 * Math.sqrt(techLv('tap')) + PARTS.reduce((s, k) => s + Math.max(0, -style(k)) * 16, 0)), atk: 7 * (1 + 0.2 * (G.lv - 1)), cad: 0.19 / (1 + 0.035 * lv.leg), hitP: 23 * (1 + 0.42 * st + 0.045 * st * st) * (d.boss ? 1.2 : 1) });
+  B.eHp = B.eMax; { const q = SPECIES[G.sp]; B.atk *= q.atk || 1; B.pMax = Math.round(B.pMax * (q.hp || 1)); B.cad /= q.spd || 1; } B.pHp = B.pMax; clay.openT = 1;
   const from = heroS.pos.clone(), sc0 = heroS.scale, sc1 = (1.7 / Math.max(i.H, i.W * 0.9)) * Math.min(1.35, 1 + 0.02 * G.lv), to = heroHome(sc1), fy = Math.atan2(Math.sin(heroS.yaw), Math.cos(heroS.yaw));
   setCam(...battleCam(), 2.6); au.sfx.swing(); au.setMode(d.boss ? 'boss' : 'battle');
   tween(0.9, (k) => { world.pedestal.position.y = -1.3 * k; }, E.in); const fp = foeS.pos.clone(); tween(0.9, (k) => { foeS.pos.lerpVectors(fp, foeS.home, k); });
@@ -344,14 +353,14 @@ function strike(ang) {
   const m = B.mk, free = B.stun > 0, ok = free || (m && m.k === 'line' && !threat() && axisDiff(ang, m.a) < 0.46), p = ok && !free ? m.p : nearPart(ang), s = style(p), lv = B.lv[p], weak = p === foe.def.weak;
   B.cool = (B.cad * (s > 0 ? 1 - 0.3 * s : 1)); swing(p, false); const c = foeC(); c.x += (Math.random() - 0.5) * 0.7; c.y += (Math.random() - 0.5) * foe.height * 0.35; c.z += 0.9; const a = ang, base = B.atk * (0.85 + 0.15 * lv) * (1 + Math.max(0, -s) * 0.35) * (weak ? 1.5 : 1);
   if (!ok) { // 向きが違う: はじかれる
-    if (threat() || (m && m.k !== 'line')) { au.sfx.strike(p, 0, false); fx.slash(c, '#ffb070', a, 1.8, cam); damage(base * 0.3, 'sm'); return; } // いまは別の技のチャンス
+    if (threat() || (m && m.k !== 'line')) { au.sfx.strike(p, 0, false); fx.slash(c, '#ffb070', a, 1.8, cam); damage(base * 0.13, 'sm'); return; } // いまは別の技のチャンス
     B.miss++; B.combo = 0; $('combo').textContent = ''; au.sfx.clang(); fx.spark(c, '#cfd8e6', 9, 5, 0.09, 0.3, 8); foeS.sqV += 2; B.next -= 0.16; damage(base * 0.06, 'gd'); if (B.miss % 5 === 0) { B.next = 0; num(foeC(), 'はんげき！', 'bad'); } if (B.miss % 3 === 0) num(foeC().add(V(0, foe.height * 0.5, 0)), 'カキン！', 'gd'); return;
   }
   hint(''); B.miss = 0; B.rep = Math.max(0, B.rep - 0.5); B.combo++; const col = weak ? '#ffd23c' : { arm: '#ffb070', head: '#ff7a5a', leg: '#7dff8a', tail: '#6fd0ff' }[p], fin = !free && ++m.n >= m.need;
   au.sfx.strike(p, B.combo, fin); fx.slash(c, col, a, fin ? 4.6 : 2.9, cam); fx.spark(c, col, fin ? 60 : 16, fin ? 8 : 5, fin ? 0.2 : 0.13, 0.45, 5);
   hitstop(fin ? 0.1 : 0.03); shake = Math.max(shake, fin ? 0.42 : 0.12); punch = Math.max(punch, fin ? 0.75 : 0.15); buzz(fin ? 45 : 12); B.gauge += fin ? 0.09 : 0.016; foeS.kx += fin ? 0.5 : 0.1;
   const co = $('combo'); co.textContent = B.combo > 2 ? B.combo + ' コンボ' : ''; co.style.animation = 'none'; co.offsetWidth; co.style.animation = '';
-  damage(base * (fin ? 2.8 : 1) * (free ? 1.3 : 1) * (1 + Math.min(0.6, B.combo * 0.012)), fin ? 'big' : weak ? 'wk' : 'sm'); if (B.over) return;
+  damage(base * (fin ? 2.8 : 1) * (free ? 0.35 : 1) * (1 + Math.min(0.6, B.combo * 0.012)), fin ? 'big' : weak ? 'wk' : 'sm'); if (B.over) return;
   if (fin) { swing(p, true); breakMark(c, col); }
   if (B.gauge >= 1) startRush();
 }
@@ -398,10 +407,10 @@ function startRush() {
 }
 function flurry() {
   const p = foeC(); p.x += (Math.random() - 0.5) * 1.3; p.y += (Math.random() - 0.5) * foe.height * 0.6; p.z += 0.9; B.n++; swing(PARTS[B.n % 4], false); B.spin = B.n % 4 === 3 ? 6.283 : B.spin; B.combo++;
-  au.sfx.flurry(B.n); fx.spark(p, B.n % 2 ? '#7fe6ff' : '#ffd23c', 9, 5, 0.15, 0.4, 4); if (B.n % 3 === 0) fx.ring(p, '#bff4ff', 1.5, 0.22, false, cam); shake = Math.max(shake, 0.12); buzz(8); $('combo').textContent = B.combo + ' コンボ'; damage(B.atk * 1.3, 'sm');
+  au.sfx.flurry(B.n); fx.spark(p, B.n % 2 ? '#7fe6ff' : '#ffd23c', 9, 5, 0.15, 0.4, 4); if (B.n % 3 === 0) fx.ring(p, '#bff4ff', 1.5, 0.22, false, cam); shake = Math.max(shake, 0.12); buzz(8); $('combo').textContent = B.combo + ' コンボ'; damage(B.atk * 0.8, 'sm');
 }
 function endRush() { // しめの一発
-  B.rush = 0; B.gauge = 0; B.next = 1.6; swing('head', true); const c = foeC(); flash(0.5, '#ffe9a8'); au.sfx.hit(3); au.sfx.boom(); shake = 0.6; punch = 1; slowmo(0.3, 0.3); fx.spark(c, '#ffd23c', 110, 9, 0.24, 0.9, 4); fx.ring(c, '#ffe9a8', 5, 0.5, false, cam); foeS.kx += 1; B.stun = 0.9; damage(B.atk * (4 + B.n * 0.14), 'big'); if (!B.over) newMark();
+  B.rush = 0; B.gauge = 0; B.next = 1.6; swing('head', true); const c = foeC(); flash(0.5, '#ffe9a8'); au.sfx.hit(3); au.sfx.boom(); shake = 0.6; punch = 1; slowmo(0.3, 0.3); fx.spark(c, '#ffd23c', 110, 9, 0.24, 0.9, 4); fx.ring(c, '#ffe9a8', 5, 0.5, false, cam); foeS.kx += 1; B.stun = 0.9; damage(B.atk * (3 + B.n * 0.07), 'big'); if (!B.over) newMark();
 }
 function cancelFoe() { $('mark').style.display = $('demo').style.display = $('skip').style.display = 'none'; B.st = 'idle'; B.act = null; foeS.red = 0; $('warn').style.display = 'none'; for (const s of B.shots) scene.remove(s.m); B.shots = []; }
 
@@ -424,7 +433,7 @@ function impact(need, at) {
   if (B.over) return false; const g = B.dg, ok = g && g.t < g.d * 0.92 && (need === 'U' ? g.dir === 'up' : g.dir === 'side' && g.s === (need === 'R' ? 1 : -1));
   if (ok) {
     if (!save['d' + need]) { save['d' + need] = 1; store(); }
-    const perfect = g.t < 0.24; B.gauge += perfect ? 0.3 : 0.12;
+    const perfect = g.t < 0.24; B.gauge += perfect ? 0.2 : 0.08;
     if (perfect) { call('みきった！', '#35c6f0', 0.9); au.sfx.counter(); flash(0.35, '#bff4ff'); slowmo(0.22, 0.55); B.perfect = true; buzz([20, 20, 60]); fx.ring(heroC(), '#8ff0ff', 3.2, 0.45, false, cam); fx.spark(heroC(), '#8ff0ff', 40, 5, 0.16, 0.6, 2); punch = 0.6; }
     else { num(heroC().add(V(0, 0.9, 0)), 'かわした！', 'tx'); au.sfx.orb(7); }
     hudBattle(); return false;
@@ -534,7 +543,7 @@ tap('play', run); tap('again', run); tap('toTitle', () => { au.sfx.tap(); goTitl
 tap('round', respec); for (const b of $('parts').children) b.addEventListener('click', () => { au.unlock(); if (S.on) { au.sfx.tap(); selectPart(b.dataset.p); } });
 tap('snd', () => { const m = $('snd').classList.toggle('off'); au.setMuted(m); });
 tap('zukanBtn', () => {
-  au.sfx.tap(); $('spl').replaceChildren(...Object.keys(SPECIES).slice(1).map((k) => { const s = document.createElement('span'), h = save.sp.includes(k); s.textContent = h ? SPECIES[k].name : '？？？'; s.className = h ? '' : 'no'; return s; }));
+  au.sfx.tap(); $('spl').replaceChildren(...Object.keys(SPECIES).slice(1).map((k) => { const s = document.createElement('span'), h = save.sp.includes(k); s.className = h ? '' : 'no'; const b = document.createElement('b'), m = document.createElement('small'); b.textContent = h ? SPECIES[k].name : '？？？'; const q = Object.entries(SPECIES[k].r).sort((x, y) => y[1] - x[1]).map(([t]) => STYLE[t]); m.textContent = q.length > 1 ? q.join('＋') : q[0] + ' だけ'; s.append(b, m); return s; }));
   $('mats').replaceChildren(...MATS.map((m) => { const s = document.createElement('span'), h = save.mats.includes(m.id); s.textContent = h ? m.name : '？？？'; s.className = h ? '' : 'no'; return s; }));
   const L = save.zukan.map((z) => { const d = document.createElement('div'), g = new Image(), b = document.createElement('b'); g.src = z.i; g.alt = ''; b.textContent = z.n; d.append(g, b, `${z.m}・${z.t}・${z.s}たい`); return d; });
   if (!L.length) { const p = document.createElement('p'); p.textContent = 'つくった モンスターが ここに ならぶよ'; L.push(p); } $('zList').replaceChildren(...L); show('zukan'); show('title', false);
@@ -566,11 +575,11 @@ function tick(rdt) {
   const s = heroS.scale, br = Math.sin(now * 3) * 0.012, yS = 1 + heroS.sq + br, xS = 1 / Math.sqrt(yS), bt = clay.info.bottom;
   hero.position.copy(heroS.pos); hero.position.y += bt * s * (1 - yS); hero.position.x += heroS.jig.x; hero.position.z += heroS.jig.z; hero.scale.set(s * xS, s * yS, s * xS);
   ori.set(heroS.tilt, heroS.yaw, heroS.roll, 'YXZ'); hero.rotation.copy(ori);
-  lerpSkin(clay.mat, MATS[G.mat], 1 - Math.exp(-rdt * 7)); lerpSkin(clay.lidMat, MATS[G.mat], 1 - Math.exp(-rdt * 7));
+  { const k = 1 - Math.exp(-rdt * 7), L = look(); lerpSkin(clay.mat, MATS[G.mat], k, L); lerpSkin(clay.lidMat, MATS[G.mat], k, L); }
   const ch = mode === 'battle' && B.rush > 0 ? 1 : 0, pu = ch * (0.5 + 0.5 * Math.sin(now * 22)) * 0.35;
   // 手足としっぽ: 攻撃の振りは減衰し、ふだんはゆらゆら動く
   { const L = clay.limb, d = Math.exp(-dt * 11), w = mode === 'battle' ? 1 : mode === 'sculpt' ? 0 : 0.6, tt = now * (mode === 'battle' ? 7 : 3); for (const k in L) L[k] *= d; const r = (k, v) => { L[k] += v * w * (1 - d); }; r('armR', Math.sin(tt) * 0.3 + 0.15); r('armL', -Math.sin(tt) * 0.3 + 0.15); r('legR', -Math.sin(tt) * 0.16); r('legL', Math.sin(tt) * 0.16); r('tail', Math.sin(tt * 0.6) * 0.55); r('head', Math.sin(tt * 0.5) * 0.1); if (mode === 'battle' && B.rush <= 0 && B.last > 0.2) clay.mouthOpen *= 0.9; } clay.mat.userData.u.uFlash.value.setRGB(pu * 0.2, pu * 0.8, pu); clay.lidMat.userData.u.uFlash.value.copy(clay.mat.userData.u.uFlash.value);
-  clay.update(now, true, rdt); feats.update(dt, now, mode === 'title' ? { head: 3, arm: 3, leg: 3, tail: 3 } : partLv(), B.dg || B.rush > 0 ? 1 : 0); feats.skin.color.set(MATS[G.mat].b).multiplyScalar(0.6);
+  clay.update(now, true, rdt); feats.update(dt, now, mode === 'title' ? { head: 3, arm: 3, leg: 3, tail: 3 } : partLv(), B.dg || B.rush > 0 ? 1 : 0); feats.skin.color.set(G.sp === 'akuma' ? '#2a0f3a' : MATS[G.mat].b).multiplyScalar(G.sp === 'akuma' ? 1 : 0.6);
   // 敵
   if (foe) {
     foeS.sqV += (-foeS.sq * 170 - foeS.sqV * 10) * dt; foeS.sq = clamp(foeS.sq + foeS.sqV * dt, -0.35, 0.3); foeS.hit = Math.max(0, foeS.hit - dt * 5); if (mode !== 'battle' || B.st === 'idle') { foeS.lean *= 0.9; for (const k of ['crouch', 'roll', 'turn', 'armS']) foeS[k] *= 0.86; } foeS.kx *= Math.exp(-dt * 7);
@@ -599,6 +608,6 @@ function loop(t) {
 }
 goTitle(); tick(0.016); draw();
 document.fonts?.ready.then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); });
-if (DEV) window.G = { tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
+if (DEV) window.G = { styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
 if (!DEV) requestAnimationFrame((t) => { last = t; loop(t + 1); });
 addEventListener('resize', () => { if (mode === 'battle') setCam(...battleCam(), 3); else if (mode === 'sculpt') setCam(...sculptCam(), 3.5); else if (mode === 'title') setCam(...titleCam(), 2); });

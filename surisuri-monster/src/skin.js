@@ -76,7 +76,7 @@ export function makeSkin(params = {}, opt = {}) {
     uA: { value: col(p.a) }, uB: { value: col(p.b) }, uC: { value: col(p.crack) }, uRim: { value: col(p.rim) },
     uScale: { value: p.scale }, uBump: { value: p.bump }, uCD: { value: p.crackDark },
     uR: { value: new THREE.Vector2(p.r0, p.r1) }, uRainbow: { value: p.rainbow }, uStar: { value: p.star },
-    uFlash: { value: new THREE.Color(0, 0, 0) }, uWob: { value: opt.wobble ?? 0 }, uBend: { value: new THREE.Vector3() }, uL1: { value: new THREE.Vector4() }, uL2: { value: new THREE.Vector2() },
+    uFlash: { value: new THREE.Color(0, 0, 0) }, uWob: { value: opt.wobble ?? 0 }, uBend: { value: new THREE.Vector3() }, uL1: { value: new THREE.Vector4() }, uL2: { value: new THREE.Vector2() }, uHard: { value: 0 }, uPanel: { value: 0 },
   };
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
@@ -101,7 +101,7 @@ export function makeSkin(params = {}, opt = {}) {
         varying vec3 vRest; varying vec3 vRN;
         uniform mat3 normalMatrix;
         uniform sampler2D uN; uniform float uT,uScale,uBump,uCD,uRainbow,uStar;
-        uniform vec3 uA,uB,uC,uRim,uFlash; uniform vec2 uR;
+        uniform vec3 uA,uB,uC,uRim,uFlash; uniform vec2 uR; uniform float uHard,uPanel; float sScale,sSeam;
         float sH,sK; vec3 sG;`)
       .replace('#include <color_fragment>', `
         vec3 bw = pow(abs(normalize(vRN)), vec3(4.)); bw /= (bw.x+bw.y+bw.z);
@@ -113,17 +113,22 @@ export function makeSkin(params = {}, opt = {}) {
         sG = vec3(0.,gx.y,gx.x)*bw.x + vec3(gy.x,0.,gy.y)*bw.y + vec3(gz.x,gz.y,0.)*bw.z;
         float mixv = smoothstep(.32,.68,sH);
         diffuseColor.rgb = mix(uA,uB,mixv) * mix(1.-uCD, 1., smoothstep(.02,.35,sK));
+        // かたさ: ウロコもよう / 機械: パネルの継ぎ目
+        sScale = 1.; sSeam = 0.;
+        if (uHard > .01) { float a = texture2D(uN, vRest.zy*.5).a*bw.x + texture2D(uN, vRest.xz*.5+.2).a*bw.y + texture2D(uN, vRest.xy*.5+.6).a*bw.z; sScale = smoothstep(.03,.42,a); diffuseColor.rgb *= mix(1., .28+.85*sScale, uHard); }
+        if (uPanel > .01) { vec3 g = abs(fract(vRest*1.55+.5)-.5); vec3 l = smoothstep(.0,.035,g); float ln = mix(1.,l.x,1.-bw.x)*mix(1.,l.y,1.-bw.y)*mix(1.,l.z,1.-bw.z); sSeam = (1.-ln)*uPanel; diffuseColor.rgb *= 1.-.85*sSeam; }
         #ifdef USE_COLOR
           diffuseColor.rgb *= vColor.rgb;
         #endif`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(uR.x,uR.y,mixv);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 gV = normalMatrix * sG;
-        normal = normalize(normal - uBump*(gV - dot(gV,normal)*normal));`)
+        normal = normalize(normal - uBump*(gV - dot(gV,normal)*normal));
+        if (uHard > .01) { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition); float hx = dFdx(sScale), hy = dFdy(sScale); vec3 r1 = cross(dy,normal), r2 = cross(normal,dx); float det = dot(dx,r1); vec3 gr = sign(det)*(hx*r1+hy*r2); normal = normalize(abs(det)*normal - .035*uHard*gr); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)),0.,1.), 2.5);
         totalEmissiveRadiance += uC * pow(1.-smoothstep(.0,.3,sK), 1.5) * (.75+.35*sin(uT*3.+sH*18.));
-        totalEmissiveRadiance += uRim * fr + uFlash;
+        totalEmissiveRadiance += uRim * fr + uFlash + sSeam*vec3(.05,.9,1.3)*(.5+.5*sin(uT*2.+vRest.y*5.))*.8;
         if (uRainbow > 0.) {
           vec3 pal = .55+.5*cos(6.283*(fr*1.1 + sH*.9 + vRest.y*.25 + uT*.08 + vec3(0.,.33,.67)));
           diffuseColor.rgb = mix(diffuseColor.rgb, pal, uRainbow);
@@ -140,9 +145,15 @@ export function makeSkin(params = {}, opt = {}) {
 }
 
 // 素材を目標パラメータへなめらかに変化させる
-export function lerpSkin(m, params, k) {
+export function lerpSkin(m, params, k, st) {
   const p = { ...DEF, ...params }, u = m.userData.u;
   const L = THREE.MathUtils.lerp;
+  if (st) { // 育て方による見た目: ツヤ / 光 / ウロコ / 機械
+    p.r0 *= 1 - 0.75 * st.shine; p.r1 *= 1 - 0.7 * st.shine; p.coat = Math.max(p.coat, st.shine); p.env *= 1 + 0.3 * st.shine; p.bump *= 1 - 0.5 * st.shine;
+    if (st.mecha) { const g = new THREE.Color('#8fa0b3'); p.a = new THREE.Color(p.a).lerp(g, 0.45).multiplyScalar(0.7); p.b = new THREE.Color(p.b).lerp(g, 0.45); p.metal = 1; p.r0 = 0.2; p.r1 = 0.4; p.bump = 0.08; p.crackDark = 0; }
+    p.rim = new THREE.Color(p.rim).lerp(new THREE.Color('#a06bff'), st.aura * 0.75);
+    u.uHard.value = L(u.uHard.value, st.mecha ? 0 : st.hard, k); u.uPanel.value = L(u.uPanel.value, st.mecha ? 1 : 0, k);
+  }
   u.uA.value.lerp(col(p.a), k); u.uB.value.lerp(col(p.b), k);
   u.uC.value.lerp(col(p.crack).multiplyScalar(p.glow ?? 1), k); u.uRim.value.lerp(col(p.rim), k);
   u.uBump.value = L(u.uBump.value, p.bump, k); u.uCD.value = L(u.uCD.value, p.crackDark, k);
@@ -153,6 +164,31 @@ export function lerpSkin(m, params, k) {
 }
 
 // こするほど進化する素材。5番目からはレア素材がランダムで出る
+// 毛: 体の表面を少しずつ外にずらして重ね、ノイズで間引く
+const LIMB = `{ float e = pow(limb.y, 1.5), p = abs(limb.x), sx = sign(limb.x);
+  if (p > 3.5) transformed += e*vec3(.8*uL1.w, 0., .15*abs(uL1.w)); else if (p > 2.5) transformed += e*(sx>0.?uL2.x:uL2.y)*vec3(0.,.3,.6);
+  else if (p > 1.5) transformed += e*(sx>0.?uL1.y:uL1.z)*vec3(-sx*.4,.3,.75); else if (p > .5) transformed += e*uL1.x*vec3(0.,-.3,.6); }`;
+export const SHELLS = 11;
+export function makeFur(src) {
+  const m = new THREE.MeshLambertMaterial(), u = { uN: { value: getNoise() }, uT: uTime, uLen: { value: 0 }, uA: src.uA, uB: src.uB, uL1: src.uL1, uL2: src.uL2, uFlash: src.uFlash };
+  m.userData.u = u;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 rest; attribute vec2 limb; uniform float uT,uLen; uniform vec4 uL1; uniform vec2 uL2; varying float vS; varying vec3 vP,vNn; varying float vF;`)
+      .replace('#include <begin_vertex>', `vec3 transformed = position; vS = (float(gl_InstanceID)+1.)/${SHELLS}.; vP = rest; vNn = normalize(rest);
+        vF = (limb.x > .5 && limb.x < 1.5) ? 1.-smoothstep(.12,.5,rest.z)*(1.-smoothstep(.93,.99,rest.y)) : 1.; ${LIMB}
+        float l = uLen*vF; transformed += normal*l*vS + vec3(sin(uT*2.+position.y*3.)*.02, -.35, 0.)*l*vS*vS;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D uN; uniform vec3 uA,uB,uFlash; varying float vS,vF; varying vec3 vP,vNn;`)
+      .replace('#include <color_fragment>', `vec3 bw = pow(abs(vNn), vec3(4.)); bw /= (bw.x+bw.y+bw.z); vec3 q = vP*4.2;
+        float h = texture2D(uN,q.zy).b*bw.x + texture2D(uN,q.xz+.3).b*bw.y + texture2D(uN,q.xy+.6).b*bw.z;
+        if (vF < .15 || h < mix(.3,.6,vS)) discard; diffuseColor.rgb = mix(uA,uB,smoothstep(.42,.6,h)) * mix(.28,1.25,vS*vS*.6+vS*.4) + .015;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uFlash;');
+  };
+  return m;
+}
+
 export const MATS = [
   { id: 'clay', name: 'ねんど', a: '#8a4a2c', b: '#b96c42', bump: 0.45, r0: 0.55, r1: 0.85, crackDark: 0.1, coat: 0.15 },
   { id: 'rock', name: 'いわ', a: '#4d4a47', b: '#98928a', bump: 1.1, r0: 0.7, r1: 0.95, crackDark: 0.75 },

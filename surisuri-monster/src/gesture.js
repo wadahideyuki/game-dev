@@ -1,9 +1,9 @@
 // 指の動かし方を見分ける: line(こする・角度つき) / zig(ギザギザ) / circ(ぐるぐる) / tap(タップ) / hold(長おし)
 export const TECH = {
   tap: { name: 'かたく', move: 'れんだパンチ', how: 'れんだで タップ！', color: '#ffb070' },
-  zig: { name: 'いなずま', move: 'いなずま', how: 'ギザギザに うごかせ！', color: '#ffe95a' },
-  circ: { name: 'たつまき', move: 'たつまき', how: 'まるく ぐるぐる！', color: '#7df0c8' },
-  hold: { name: 'はどう', move: 'はどうほう', how: 'おしっぱなし → はなせ！', color: '#b58cff' },
+  zig: { name: 'けをはやす', move: 'いなずま', how: 'ギザギザに うごかせ！', color: '#ffe95a' },
+  circ: { name: 'みがく', move: 'たつまき', how: 'まるく ぐるぐる！', color: '#7df0c8' },
+  hold: { name: 'ためる', move: 'はどうほう', how: 'おしっぱなし → はなせ！', color: '#b58cff' },
 };
 const axis = (a, b) => { const d = Math.abs(a - b) % Math.PI; return d > Math.PI / 2 ? Math.PI - d : d; };
 export class Gesture {
