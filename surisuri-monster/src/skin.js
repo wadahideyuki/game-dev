@@ -76,19 +76,25 @@ export function makeSkin(params = {}, opt = {}) {
     uA: { value: col(p.a) }, uB: { value: col(p.b) }, uC: { value: col(p.crack) }, uRim: { value: col(p.rim) },
     uScale: { value: p.scale }, uBump: { value: p.bump }, uCD: { value: p.crackDark },
     uR: { value: new THREE.Vector2(p.r0, p.r1) }, uRainbow: { value: p.rainbow }, uStar: { value: p.star },
-    uFlash: { value: new THREE.Color(0, 0, 0) }, uWob: { value: opt.wobble ?? 0 }, uBend: { value: new THREE.Vector3() },
+    uFlash: { value: new THREE.Color(0, 0, 0) }, uWob: { value: opt.wobble ?? 0 }, uBend: { value: new THREE.Vector3() }, uL1: { value: new THREE.Vector4() }, uL2: { value: new THREE.Vector2() },
   };
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 rest; varying vec3 vRest; varying vec3 vRN;
-        uniform float uT,uWob; uniform vec3 uBend;`)
+        attribute vec3 rest; ${opt.sphereRest ? 'attribute vec2 limb;' : ''} varying vec3 vRest; varying vec3 vRN;
+        uniform float uT,uWob; uniform vec3 uBend; uniform vec4 uL1; uniform vec2 uL2;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vRest = rest; vRN = ${opt.sphereRest ? 'rest' : 'normal'};
+        vRest = ${opt.sphereRest ? 'position*.85' : 'rest'}; vRN = ${opt.sphereRest ? 'normal' : 'normal'};
         float hh = max(0., position.y + 1.);
         transformed += uBend * hh * hh * .25;
+        ${opt.sphereRest ? `
+        { float e = pow(limb.y, 1.5), p = abs(limb.x), sx = sign(limb.x);
+          if (p > 3.5) transformed += e*vec3(.8*uL1.w, 0., .15*abs(uL1.w));
+          else if (p > 2.5) transformed += e*(sx>0.?uL2.x:uL2.y)*vec3(0.,.3,.6);
+          else if (p > 1.5) transformed += e*(sx>0.?uL1.y:uL1.z)*vec3(-sx*.4,.3,.75);
+          else if (p > .5) transformed += e*uL1.x*vec3(0.,-.3,.6); }` : ''}
         transformed += normal * uWob * sin(uT*6. + position.y*4. + position.x*3.);`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>

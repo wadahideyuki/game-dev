@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>すりすりモンスター</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="ゆびで すりすり こねて、じぶんだけの モンスターで たたかう 3Dゲーム">
+<meta name="description" content="すりすり そだてた モンスターで たたかう 3Dゲーム">
 <meta name="theme-color" content="#2a1712">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -32,13 +32,15 @@
 <div id="sculpt" class="hud hide">
   <div class="top">
     <div id="foeCard"><small>つぎの てき</small><b id="foeName"></b><span id="weak">よわてん <em id="weakT"></em></span></div>
-    <div id="clock"><b id="sec">25</b></div>
+    <div id="clock"><b id="sec">80</b><small>けいけんち</small></div>
   </div>
   <div class="bot">
-    <div id="shape"><span id="shapeT">まんまる</span><i id="match">ばっちり！</i></div>
+    <div id="shape"><span id="spT">たまご</span></div>
     <div class="lv"><b id="lvT">Lv.1</b><span id="matT">ねんど</span></div>
-    <div class="bar" id="lvBar"><i></i></div>
-    <div class="row"><button id="round" class="btn sub">まるめる</button><button id="done" class="btn">できた！</button></div>
+    <div id="parts">
+      <button data-p="head"><b>あたま</b><span></span><i><u></u></i></button><button data-p="arm"><b>うで</b><span></span><i><u></u></i></button><button data-p="leg"><b>あし</b><span></span><i><u></u></i></button><button data-p="tail"><b>しっぽ</b><span></span><i><u></u></i></button>
+    </div>
+    <div class="row"><button id="round" class="btn sub">そだてなおす</button><button id="done" class="btn">たたかう！</button></div>
   </div>
 </div>
 
@@ -47,9 +49,9 @@
     <div class="name"><b id="eName"></b><small id="eWeak"></small></div>
     <div class="bar hp foe" id="eHp"><u></u><i></i></div>
   </div>
-  <div id="warn"><svg viewBox="0 0 200 200"><circle id="wr" cx="100" cy="100" r="92"/><circle id="wg" cx="100" cy="100" r="40"/></svg><b id="wt">！</b></div>
+  <div id="warn"><svg viewBox="0 0 260 200"><g class="lr"><path d="M70 60L10 100l60 40v-24h30V84H70z"/><path d="M190 60l60 40-60 40v-24h-30V84h30z"/></g><path class="u" d="M130 5l48 62h-28v50h-40V67H82z"/></svg><b id="wt"></b></div>
+  <div id="combo"></div>
   <div class="bot col">
-    <div id="chg"><i></i><i></i><i></i></div>
     <div class="name"><b id="pName"></b><small id="pLv"></small></div>
     <div class="bar hp me" id="pHp"><u></u><i></i></div>
     <div class="bar fever" id="fv"><i></i><span>ラッシュ</span></div>
@@ -66,7 +68,7 @@
 </div>
 
 <div id="zukan" class="scr hide">
-  <h2>ずかん</h2><div id="mats"></div><div id="zList"></div>
+  <h2>ずかん</h2><div id="spl" class="tags"></div><div id="mats" class="tags"></div><div id="zList"></div>
   <div class="foot"><button id="zClose" class="btn sub">とじる</button></div>
 </div>
 
@@ -78,6 +80,6 @@ addEventListener('error', function (e) {
   l.firstChild.textContent = /WebGL/.test(e.message) ? 'この ブラウザは 3Dに たいおうして いません' : 'よみこみに しっぱいしました';
 }, true);
 </script>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
