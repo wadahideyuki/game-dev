@@ -165,7 +165,7 @@ export class Clay {
       if (top && !tips.some((j) => Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]) < 0.55)) tips.push(i);
     }
     let type = 'maru';
-    if (tips.length >= 4) type = 'toge';
+    if (tips.length >= 3) type = 'toge';
     else if (ratio > 1.2) type = 'nobi';
     else if (ratio < 0.83) type = 'doss';
     else if (tips.length >= 2) type = 'toge';
