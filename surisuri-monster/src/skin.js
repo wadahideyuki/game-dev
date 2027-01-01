@@ -149,7 +149,7 @@ export function makeSkin(params = {}, opt = {}) {
 export function lerpSkin(m, params, k, st) {
   const p = { ...DEF, ...params }, u = m.userData.u;
   const L = THREE.MathUtils.lerp;
-  if (st && st.chick) { p.a = '#f0a818'; p.b = '#ffe05a'; p.crack = '#000'; p.rim = '#3a2600'; p.bump = 0.15; p.metal = 0; p.r0 = 0.7; p.r1 = 0.9; p.coat = 0; p.rainbow = 0; p.star = 0; p.env = 0.8; p.crackDark = 0; st = { hard: 0, shine: 0, aura: 0 }; }
+  if (st && st.chick) { p.a = '#f0a818'; p.b = '#ffe05a'; p.crack = '#000'; p.rim = '#3a2600'; p.bump = 0.15; p.metal = 0; p.r0 = 0.7; p.r1 = 0.9; p.coat = 0; p.rainbow = 0; p.star = 0; p.env = 0.8; p.crackDark = 0; p.rim = new THREE.Color('#3a2600').lerp(new THREE.Color('#a06bff'), Math.min(1, st.aura * 6)); p.coat = Math.min(0.9, st.shine * 5); p.r0 *= 1 - Math.min(0.7, st.shine * 4); p.r1 *= 1 - Math.min(0.6, st.shine * 4); st = { hard: Math.min(0.6, st.hard * 4), shine: 0, aura: 0 }; } // ひよこでも育て方が少し見える
   if (st) { // 育て方による見た目: ツヤ / 光 / ウロコ / 機械
     p.r0 *= 1 - 0.75 * st.shine; p.r1 *= 1 - 0.7 * st.shine; p.coat = Math.max(p.coat, st.shine); p.env *= 1 + 0.3 * st.shine; p.bump *= 1 - 0.5 * st.shine;
     if (st.mecha) { const g = new THREE.Color('#8fa0b3'); p.a = new THREE.Color(p.a).lerp(g, 0.45).multiplyScalar(0.7); p.b = new THREE.Color(p.b).lerp(g, 0.45); p.metal = 1; p.r0 = 0.2; p.r1 = 0.4; p.bump = 0.08; p.crackDark = 0; }

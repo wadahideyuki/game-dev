@@ -162,3 +162,4 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 #ctr { left: 0; right: 0; width: auto !important; margin: 0 auto !important; max-width: 420px; padding: 0 50px; } #ctr b { display: block; font-size: min(7.4vw, 30px); } #ctr.big b { font-size: min(8.4vw, 36px); }
 @media (min-width: 700px) and (min-height: 600px) { #ctr { max-width: 560px; } #ctr b { font-size: 42px; } #ctr.big b { font-size: 52px; } }
 @media (orientation: landscape) and (max-height: 520px) { #ctr b, #ctr.big b { font-size: 24px; } }
+.n.fl { font-size: 26px; color: #fff; animation-duration: .6s; } @media (min-width: 700px) and (min-height: 600px) { .n.fl { font-size: 38px; } }

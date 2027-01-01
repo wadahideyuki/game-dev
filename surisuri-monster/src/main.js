@@ -147,7 +147,7 @@ async function hatch() {
 function eggStyle(k, add) {
   if (k === 'zig' || k === 'circ') { for (const q of Egg.rec || []) if (now - q.t < 1.5) { Egg.st[q.k] -= q.v; Egg.st[k] += q.v; } Egg.rec = []; } else if (k === 'long' || k === 'wide') (Egg.rec ||= []).push({ k, v: Egg.pend, t: now });
   Egg.st[k] += Egg.pend + add; Egg.pend = 0; Egg.last = k; const c = { long: '#58d8ff', wide: '#ff8a2a' }[k] || TECH[k].color; fx.ring(egg.position, c, 1.9, 0.3, false, cam); fx.spark(egg.position.clone().add(V(0, 0, 0.9)), c, 10, 4, 0.14, 0.5, 2); for (const e of $('how').children) e.classList.toggle('on', e.dataset.g === k); }
-function eggGesture(t, a) { eggStyle(t === 'line' ? (axisDiff(a, 0) < 0.785 ? 'wide' : 'long') : t, 0); }
+function eggGesture(t, a) { eggStyle(t === 'line' ? (isLong(a) ? 'long' : 'wide') : t, 0); }
 // 生まれつきの素質。育て直しても残る
 function born() {
   const t = Object.values(Egg.st).reduce((x, y) => x + y, 0) || 1; G.birth = Object.fromEntries(Object.entries(Egg.st).map(([k, v]) => [k, (v / t) * 10])); Egg.on = false; innate(); hudSculpt();
@@ -178,7 +178,7 @@ function placeOnPedestal(snap) { const y = 0.95 - clay.info.bottom * heroS.scale
 function selectPart(k, turn = true) { S.part = k; if (turn) heroS.yawT = PART[k].yaw; for (const b of $('parts').children) b.classList.toggle('on', b.dataset.p === k); }
 function hudSculpt() {
   for (const b of $('parts').children) { const k = b.dataset.p; b.children[1].textContent = 'Lv.' + plv(k) + ' ' + styleName(k); b.children[2].firstChild.style.transform = `scaleX(${plvFrac(k)})`; }
-  { const a = limbAxis(S.part), [x, y] = S.part === 'head' ? toScreen(heroS.pos.clone().add(V(0, clay.info.top * 0.72, 0.3))) : toScreen(clay.anchor(clay.tips[{ arm: 'armR', leg: 'legR', tail: 'tail' }[S.part]], V(0, 0, 0)).applyMatrix4(clay.mesh.matrixWorld)); $('guide').style.left = x + 'px'; $('guide').style.top = y + 'px'; $('guide').style.transform = `rotate(${Math.atan2(a[1], a[0])}rad)`; $('guide').classList.toggle('off', P.id !== null && P.onClay); }
+  { const a = longAxis(), [x, y] = S.part === 'head' ? toScreen(heroS.pos.clone().add(V(0, clay.info.top * 0.72, 0.3))) : toScreen(clay.anchor(clay.tips[{ arm: 'armR', leg: 'legR', tail: 'tail' }[S.part]], V(0, 0, 0)).applyMatrix4(clay.mesh.matrixWorld)); $('guide').style.left = x + 'px'; $('guide').style.top = y + 'px'; $('guide').style.transform = `rotate(${Math.atan2(a[1], a[0])}rad)`; $('guide').classList.toggle('off', P.id !== null && P.onClay); }
   for (const e of $('how').children) { const g = e.dataset.g; if (TECH[g]) e.children[2].textContent = 'Lv.' + techLv(g); }
   { // 近い系統と、もっと近づく育て方
     const a = nature(), tot = Object.values(a).reduce((x, y) => x + y, 0); $('near').style.visibility = tot < 0.02 ? 'hidden' : 'visible';
@@ -192,7 +192,7 @@ const age = () => AGES.filter((l) => G.lv >= l).length;
 const AGE = ['', 'こどもの ', 'わかい ', '', 'でんせつの '];
 const spName = () => AGE[G.sp === 'egg' ? 0 : age()] + SPECIES[G.sp].name;
 function setSpecies(quiet) {
-  const a = age(), s = a === 0 ? 'egg' : speciesOf(nature()), grew = a !== G.age; clay.furT = a === 0 ? 0.32 : Math.min(1.1, Math.sqrt((G.tech.zig || 0) / 420) * [0, 0.7, 0.85, 1, 1.15][a]); if (s === G.sp && !grew && !quiet) return; G.sp = s; G.age = a; feats.set(s, a); clay.setGrow(G.parts); if (quiet) return;
+  const a = age(), s = a === 0 ? 'egg' : speciesOf(nature()), grew = a !== G.age; clay.furT = a === 0 ? 0.28 + 0.75 * (1 - Math.exp(-(G.tech.zig || 0) / 22)) : Math.min(1.25, (1 - Math.exp(-(G.tech.zig || 0) / 130)) * [0, 1, 1.05, 1.15, 1.25][a]); if (s === G.sp && !grew && !quiet) return; G.sp = s; G.age = a; feats.set(s, a); clay.setGrow(G.parts); if (quiet) return;
   if (grew) { // しんか！
     if (!save.sp.includes(s)) { save.sp.push(s); store(); } au.sfx.rare(); flash(1); slowmo(0.3, 0.5); shake = 0.45; heroS.sqV += 10; buzz([30, 30, 100]); fx.ring(heroS.pos, '#ffe9a8', 5.5, 0.7, false, cam); fx.spark(heroS.pos, '#ffd23c', 140, 8, 0.22, 1.1, 3); fx.spark(heroS.pos, '#fff3b0', 50, 4, 0.16, 1.4, 1);
     call('しんか！', '#ffd23c', 1.9, `${AGE[a]}${SPECIES[s].name}に なった！`); return;
@@ -222,7 +222,7 @@ const P = { id: null, x: 0, y: 0, px: 0, py: 0, onClay: false, depth: V(0, 0, 0)
 const castRay = (x, y) => { ndc.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(ndc, cam); return ray.ray; };
 function localRay(x, y) { clay.mesh.updateWorldMatrix(true, false); inv.copy(clay.mesh.matrixWorld).invert(); const r = castRay(x, y).clone().applyMatrix4(inv); r.direction.normalize(); return r; }
 const ges = new Gesture((t, a) => { if (Egg.on) eggGesture(t, a); else if (mode === 'battle') (t === 'line' ? strike(a) : tech(t)); else if (mode === 'sculpt') train(t, a); });
-function freshStroke() { Object.assign(P, { sx: P.x, sy: P.y, t: 0, still: 0, dodged: false, rev: 0, dist: 0, acc: 0 }); P.dir.set(0, 0); ges.reset(P.x, P.y); }
+function freshStroke() { Object.assign(P, { sx: P.x, sy: P.y, t: 0, still: 0, dodged: false, rev: 0, dist: 0, acc: 0 }); P.dir.set(0, 0); ges.loose = mode === 'sculpt'; ges.reset(P.x, P.y); }
 canvas.addEventListener('pointerdown', (e) => {
   au.unlock(); if (P.id !== null) return; P.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {}
   P.x = P.px = e.clientX; P.y = P.py = e.clientY; P.onClay = false; freshStroke();
@@ -248,16 +248,23 @@ function input(dt) {
   P.still = 0; P.dist += px;
   if (Egg.on) { { const v = Math.min(L * 0.25, dt * 0.21); Egg.pend += v; crackEgg(v); ges.move(P.x, P.y, Math.min(innerWidth, innerHeight, 700)); } fx.spark(egg.position.clone().add(V((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.5, 0.8)), '#ffe9b8', 2, 2, 0.1, 0.4, 5); au.rub(P.spd * 0.5, Egg.k); P.px = P.x; P.py = P.y; return; }
   if (mode === 'sculpt' && S.on) {
+    if (!P.onClay) { const hi = clay.pick(localRay(P.x, P.y)); if (hi >= 0) { P.onClay = true; P.depth.fromArray(clay.pos, hi * 3); } }
     if (!P.onClay) { heroS.yawT = heroS.yaw += dx * 0.009; au.rub(0); } else rubClay(dt, L);
   } else if (mode === 'battle') rubBattle(L, dx, dy, px);
   P.px = P.x; P.py = P.y;
 }
 const la = V(0, 0, 0), lb = V(0, 0, 0), ld = V(0, 0, 0);
+// 画面の長いほうにこすると「ながく」、短いほうにこすると「ふとく」。持ち方（たて・よこ）で入れ替わる
+const wideScreen = () => innerWidth > innerHeight;
+const longAxis = () => (wideScreen() ? [1, 0] : [0, 1]);
+const isLong = (a) => (Math.abs(Math.cos(a)) > 0.707) === wideScreen();
+function drawDirs() { const w = wideScreen(), set = (g, flat) => { const e = document.querySelector(`#how [data-g=${g}]`); e.children[0].style.transform = flat ? '' : 'rotate(90deg)'; e.children[2].textContent = flat ? 'よこ' : 'たて'; }; set('long', w); set('wide', !w); }
+drawDirs(); addEventListener('resize', () => { drawDirs(); if (P.id !== null) freshStroke(); });
 // 動かし方がわかった時点で、そこまでに使った分をその鍛え方に割り当てる
 function train(t, a) {
   if (!S.on || S.pend <= 0) return; const use = S.pend, part = S.pp, at = tmp2.clone(); S.pend = 0;
   if (t === 'line') {
-    const was = styleName(part), ax = limbAxis(part), lg = axisDiff(a, Math.atan2(ax[1], ax[0])) < 0.785; G.sh[part][lg ? 0 : 1] += use; (S.rec ||= []).push({ part, i: lg ? 0 : 1, use, t: now }); clay.stT[part] = style(part); S.cur = lg ? 'long' : 'wide';
+    const was = styleName(part), lg = isLong(a); G.sh[part][lg ? 0 : 1] += use; (S.rec ||= []).push({ part, i: lg ? 0 : 1, use, t: now }); clay.stT[part] = style(part); S.cur = lg ? 'long' : 'wide';
     const is = styleName(part); if (is && is !== was) { num(at, is === 'ながい' ? 'ながく なった！' : 'ふとく なった！', 'tx'); au.sfx.charge(2); }
   } else { let back = 0; for (const q of S.rec || []) if (now - q.t < 1.5) { const v = Math.min(q.use, G.sh[q.part][q.i]); G.sh[q.part][q.i] -= v; back += v; clay.stT[q.part] = style(q.part); } S.rec = []; learn(t, use + back, at); }
   setSpecies();
@@ -266,6 +273,8 @@ function train(t, a) {
 const techLv = (t) => Math.floor(Math.sqrt((G.tech[t] || 0) / 4.5));
 function learn(t, use, at) {
   const b = techLv(t); S.cur = t; G.tech[t] += use; fx.ring(at, TECH[t].color, 1.5, 0.3, false, cam); fx.spark(at, TECH[t].color, 16, 4, 0.14, 0.5, 2); heroS.sqV += 3;
+  const say = { zig: 'もふっ！', circ: 'つるん！', tap: 'カチッ！', hold: 'ピカッ！' }[t]; if (techLv(t) <= b && (t !== 'tap' || Math.random() < 0.5)) num(at, say, 'fl');
+  if (t === 'zig') clay.fur.material.userData.u.uLen.value += 0.05; // ふわっとふくらむ
   if (techLv(t) > b) { num(at, `${TECH[t].move} Lv.${techLv(t)}`, 'tx'); au.sfx.charge(3); flash(0.2, TECH[t].color); }
   for (const e of $('how').children) e.classList.toggle('on', e.dataset.g === S.cur);
 }
@@ -281,18 +290,12 @@ function holding(dt) {
   if (mode === 'sculpt' && S.on && P.onClay && G.exp > 0) { const p = touchPart(); if (!p) return; fx.gather(tmp2, TECH.hold.color, 2, 1.1); S.ht = (S.ht || 0) + dt; const use = Math.min(G.exp, dt * 6); S.hp = (S.hp || 0) + use; spend(use, p); if (S.ht > 0.35) { S.ht = 0; au.sfx.orb(S.n++ % 10); learn('hold', S.hp, tmp2.clone()); S.hp = 0; setSpecies(); } }
   else if (mode === 'battle' && B.on && B.rush <= 0 && !B.dg && B.hurt <= 0) { const was = B.charge; B.charge = Math.min(1, B.charge + dt / 0.75); B.last = 9; fx.gather(heroC(), TECH.hold.color, 3, 1.3); if (was < 1 && B.charge >= 1) { au.sfx.charge(3); fx.ring(heroC(), TECH.hold.color, 2.4, 0.3, false, cam); num(heroC().add(V(0, 0.9, 0)), 'はなせ！', 'tx'); } }
 }
-// 部位の根もとから先への、画面上の向き
-function limbAxis(p) {
-  clay.mesh.updateWorldMatrix(true, false); const f = (x) => toScreen(x.applyMatrix4(clay.mesh.matrixWorld)); if (p === 'head') return [0, 1];
-  const a = f(p === 'arm' ? V(0.46, 0.16, 0.06) : p === 'leg' ? V(0.28, -0.45, 0) : V(0, -0.28, -0.36)), b = f(clay.anchor(clay.tips[p === 'arm' ? 'armR' : p === 'leg' ? 'legR' : 'tail'], V(0, 0, 0))), x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y);
-  return l < 8 ? [1, 0] : [x / l, y / l];
-}
 function rubClay(dt, L) {
   // カメラに平行な面の上で、指の動きをねんどの座標に変換する
   const r = localRay(P.px, P.py); cam.getWorldDirection(tmp).transformDirection(inv); plane.setFromNormalAndCoplanarPoint(tmp, P.depth);
   if (!r.intersectPlane(plane, la)) return; if (!localRay(P.x, P.y).intersectPlane(plane, lb)) return;
   const total = lb.distanceTo(la), steps = clamp(Math.ceil(total / 0.14), 1, 4), has = G.exp > 0 && !S.rounding, use = has ? Math.min(G.exp, L * 4.2, dt * 7.5) : 0;
-  const ax = limbAxis(S.part), mx = P.x - P.px, my = P.y - P.py, along = Math.abs(ax[0] * mx + ax[1] * my) / (Math.hypot(mx, my) || 1); S.along = lerp(S.along ?? 0.7, along, 0.3);
+  const ax = longAxis(), mx = P.x - P.px, my = P.y - P.py, along = Math.abs(ax[0] * mx + ax[1] * my) / (Math.hypot(mx, my) || 1); S.along = lerp(S.along ?? 0.7, along, 0.3);
   ld.copy(lb).sub(la).multiplyScalar(0.22 / steps); let part = S.part;
   for (let i = 1; i <= steps; i++) {
     const k = i / steps, vi = clay.pick(localRay(lerp(P.px, P.x, k), lerp(P.py, P.y, k)));
