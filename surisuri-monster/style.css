@@ -82,8 +82,8 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 #parts button.on { background: var(--bone); color: var(--ink); } #parts b { font-size: min(4.3vw, 19px); -webkit-text-stroke: 0; white-space: nowrap; }
 #parts i { width: 82%; height: 7px; border-radius: 9px; background: rgba(120,80,60,.45); overflow: hidden; } #parts u { display: block; height: 100%; background: var(--fire); transform-origin: left; transform: scaleX(0); }
 #warn { position: absolute; width: 260px; height: 230px; margin: -130px; display: none; place-items: end center; } #warn svg { position: absolute; inset: 0; overflow: visible; }
-#warn path { fill: var(--fire); stroke: #fff; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; } #warn .x, #warn.L .u, #warn.R .u, #warn.L .ra, #warn.R .la, #warn.U .lr { display: none; } #warn b { font-size: 27px; white-space: nowrap; }
-#warn.L .lr, #warn.R .lr { animation: lr .3s infinite alternate; transform-origin: 50% 50%; } #warn.U .u { animation: ud .3s infinite alternate; } @keyframes lr { to { transform: scale(1.14); } } @keyframes ud { to { transform: translateY(-16px); } }
+#warn path { fill: var(--fire); stroke: #fff; stroke-width: 7; stroke-linejoin: round; paint-order: stroke; } #warn.S .u, #warn.U .lr { display: none; } #warn b { font-size: 27px; white-space: nowrap; }
+#warn.S .lr { animation: lr .3s infinite alternate; transform-origin: 50% 50%; } #warn.U .u { animation: ud .3s infinite alternate; } @keyframes lr { to { transform: scale(1.14); } } @keyframes ud { to { transform: translateY(-16px); } }
 #warn.now path { fill: var(--sun); stroke: var(--ink); }
 #combo { position: absolute; right: 18px; top: 27%; font: 36px Dela; color: var(--sun); paint-order: stroke fill; -webkit-text-stroke: 9px var(--ink); animation: cb .16s; } @keyframes cb { from { transform: scale(1.35); } }
 .n.wk { color: var(--sun); font-size: 46px; animation-duration: .6s; } .n.exp { color: #b6ff5c; font-size: 38px; animation-duration: 1.5s; } .n.sm { font-size: 27px; }

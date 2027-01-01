@@ -348,8 +348,8 @@ function rubClay(dt, L) {
 const B = {};
 const AX = (p) => (PART[p].ang * Math.PI) / 180;
 const axisDiff = (a, b) => { let d = Math.abs(a - b) % Math.PI; return d > Math.PI / 2 ? Math.PI - d : d; }; // 向きは往復どちらでもよい
-// 予備動作で見分ける: しゃがむ→ジャンプ / 右に構える→左へ / 左に構える→右へ
-const DODGE = { L: 'ひだりに よけろ！', R: 'みぎに よけろ！', U: 'ジャンプ！' };
+// 予備動作で見分ける: しゃがむ→ジャンプ / 両手を上げてのけぞる→よこ（左右どちらでもよい）
+const DODGE = { S: 'よこに よけろ！', U: 'ジャンプ！' };
 const heroHome = (s = heroS.scale) => V(cam.aspect < 1 ? -0.25 : -0.5, -clay.info.bottom * s, 2.3);
 const battleCam = () => cam.aspect < 1 ? [0.1, 0.34, fit(9, 4.5), 0.05, 0.75, 0] : [0.42, 0.24, 8.4, 0, 1, 0];
 const foeC = () => V(foeS.pos.x, foeS.pos.y + foe.height * 0.5, foeS.pos.z);
@@ -361,7 +361,7 @@ const power = (lv, p) => (1 + 0.2 * (lv - 1)) * (0.85 + 0.1 * p);
 async function battle() {
   const st = G.stage, d = foe.def, i = clay.info, lv = (() => { const l = partLv(); l.head += l.neck >> 1; return l; })(), P0 = par(st), late = Math.min(1, st / 60);
   Object.assign(B, { on: false, over: false, t: 0, eng: 0, last: 9, cool: 0, combo: 0, seq: 0, side: 1, gauge: B.gauge || 0, rush: 0, rushU: 0, n: 0, dg: null, dgCool: 0, hurt: 0, yaw: 0, spin: 0, hop: 0,
-    charge: 0, tut: save.tut ? -1 : 0, open: 0, elSaid: 0, lastT: '', rep: 0, wk: 0, told: {}, sd: 1, mk: null, brk: 0, miss: 0, cadP: 1, chain: 0, got: 0, ctr: 0, ctrM: 1, ctrX: 1, st: 'idle', next: st ? 1.3 : 2.4, tele: 0, act: null, ai: 0, stun: 0, shots: [], lv,
+    charge: 0, tut: save.tut ? -1 : 0, open: 0, elSaid: 0, lastT: '', rep: 0, wk: 0, told: {}, mk: null, brk: 0, miss: 0, cadP: 1, chain: 0, got: 0, ctr: 0, ctrM: 1, ctrX: 1, st: 'idle', next: st ? 1.3 : 2.4, tele: 0, act: null, ai: 0, stun: 0, shots: [], lv,
     eMax: Math.round(490 * power(P0.lv, P0.p) * (1 + 0.45 * late) * (d.boss ? 1.4 : 1)), pMax: Math.round(100 + 9 * G.lv + 18 * Math.sqrt(techLv('tap')) + PARTS.reduce((s, k) => s + Math.max(0, -style(k)) * 16, 0)), atk: 7 * (1 + 0.2 * (G.lv - 1)), cad: 0.19 / (1 + Math.min(0.35, 0.025 * lv.leg)), hitP: (100 + 9 * P0.lv) * (Math.min(0.31, 0.15 + st * 0.04) + 0.07 * late) * (d.boss ? 1.2 : 1) });
   B.ag = agile(); B.eHp = B.eMax; { const q = SPECIES[G.sp]; B.atk *= q.atk || 1; B.pMax = Math.round(B.pMax * (q.hp || 1)); B.cad /= q.spd || 1; } B.pHp = B.pMax; clay.openT = 1;
   const from = heroS.pos.clone(), sc0 = heroS.scale, sc1 = (1.7 / Math.max(i.H, i.W * 0.9)) * [0.62, 0.78, 0.95, 1.1, 1.28][G.age || 0], to = heroHome(sc1), fy = Math.atan2(Math.sin(heroS.yaw), Math.cos(heroS.yaw));
@@ -459,13 +459,13 @@ function tech(t) {
   if (t === 'tap') { if (B.eng < 0.6) return; swing('arm', false); }
   B.combo++; const fin = hit && ++m.n >= m.need, el = foe.elT === t, hot = (t === 'circ' && B.open > 0) || (t === 'tap' && isWeak()); let v;
   if (t !== 'tap') { B.rep = B.lastT === t ? B.rep + 1 : 0; B.lastT = t; }
-  const tired = t === 'tap' ? 1 : Math.max(0.3, 0.7 ** B.rep), k = (hit ? 1.4 : 0.7) * (el ? 1.9 : 1) * (hot ? 2 : 1) * tired * (B.stun > 0 ? 1.25 : 1) * (threat() ? 0.25 : 1);
+  const tired = t === 'tap' ? 1 : Math.max(0.3, 0.7 ** B.rep), k = (hit ? 1.4 : 0.7) * (el ? (hot && t === 'circ' ? 1.5 : 1.9) : 1) * (hot ? (t === 'circ' ? 1.2 : 2) : 1) * tired * (B.stun > 0 ? 1.25 : 1) * (threat() ? 0.25 : 1);
   if (tired < 0.6) num(foeC().add(V(0, foe.height * 0.6, 0)), 'おなじ わざは きかなくなる！', 'tip'); else if (el || (hot && t !== 'tap')) num(foeC().add(V(0, foe.height * 0.6, 0)), hot ? 'チャンス！' : 'よわてん！', 'wk');
   if (t === 'tap') { v = B.atk * (0.55 + 0.07 * lv); au.sfx.strike('arm', B.combo, fin); c.x += (Math.random() - 0.5) * 0.9; c.y += (Math.random() - 0.5) * 0.9; fx.spark(c, T.color, 12, 4.5, 0.13, 0.35, 5); fx.ring(c, T.color, 1, 0.18, false, cam); hitstop(0.02); }
   else {
     v = B.atk * (2.3 + 0.28 * lv); num(heroC().add(V(0, 1, 0)), T.move + '！', 'tx'); shake = Math.max(shake, 0.35); punch = Math.max(punch, 0.5); buzz(35); hitstop(0.05);
     if (t === 'zig') { swing('head', true); au.sfx.counter(); flash(0.28, '#fff6b0'); for (let i = 0; i < 3 + Math.min(4, lv); i++) setTimeout(() => bolt(foeC().add(V((Math.random() - 0.5) * 1.6, 0, 0.5))), i * 60); }
-    if (t === 'circ') { swing('tail', true); B.spin = 12.566; au.sfx.swing(); for (let i = 0; i < 90; i++) { const a = i * 0.42, r = 0.35 + i * 0.014, p = V(foeS.pos.x + Math.cos(a) * r, 0.1 + i * 0.032, foeS.pos.z + Math.sin(a) * r); fx.spark(p, T.color, 1, 1.2, 0.24, 0.8, -1); } fx.ring(V(c.x, 0.08, c.z - 0.9), T.color, 4, 0.5, true); foeS.sqV += 9; }
+    if (t === 'circ') { v *= 0.85; /* カウンターの倍率と重なるので、ほかの技より控えめ */ swing('tail', true); B.spin = 12.566; au.sfx.swing(); for (let i = 0; i < 90; i++) { const a = i * 0.42, r = 0.35 + i * 0.014, p = V(foeS.pos.x + Math.cos(a) * r, 0.1 + i * 0.032, foeS.pos.z + Math.sin(a) * r); fx.spark(p, T.color, 1, 1.2, 0.24, 0.8, -1); } fx.ring(V(c.x, 0.08, c.z - 0.9), T.color, 4, 0.5, true); foeS.sqV += 9; }
     if (t === 'hold') { au.sfx.boom(); flash(0.3, '#d9c2ff'); clay.mouthOpen = 1; beam.t = 0; beam.w = 0.5 + Math.min(0.6, lv * 0.08); B.recoil = 0.5; v *= 1.35; fx.spark(c, T.color, 90, 8, 0.22, 0.7, 3); fx.ring(c, T.color, 4, 0.45, false, cam); }
   }
   B.gauge += fin ? 0.02 : 0; foeS.kx += t === 'tap' ? 0.08 : 0.5; const co = $('combo'); co.textContent = B.combo > 2 ? B.combo + ' コンボ' : '';
@@ -504,20 +504,20 @@ function cancelFoe() { B.ctr = 0; $('ctr').style.display = 'none'; $('mark').sty
 // --- 敵の攻撃 ---
 function telegraph() {
   const list = foe.def.atk, k = (B.kind = list[B.ai++ % list.length]); B.st = 'tele'; B.teleM = B.tele = Math.max(0.78, 1.25 - G.stage * 0.035); foeS.red = 1;
-  B.sd = Math.random() < 0.5 ? -1 : 1; B.need = k === 'wave' ? 'U' : B.sd > 0 ? 'L' : 'R'; au.sfx.tele(B.need);
+  B.need = k === 'wave' ? 'U' : 'S'; au.sfx.tele(B.need);
   num(foeC().add(V(0, foe.height * 0.62, 0)), '！', 'bad big'); if (P.id !== null && P.still > 0.05) freshStroke();
   // 矢印が出るのは、その動きを一度よけられるまで
   const w = $('warn'); if (save['d' + B.need]) { w.style.display = 'none'; return; }
   w.className = B.need; $('wt').textContent = DODGE[B.need]; w.style.display = 'grid'; placeWarn(); slowmo(0.4, 1.1);
 }
-function placeWarn() { const c = heroC(), [x, y] = toScreen(c), w = $('warn'); w.style.left = clamp(x, 130, innerWidth - 130) + 'px'; w.style.top = Math.min(y, innerHeight - 250) + 'px'; }
+function placeWarn() { const c = heroC(), [x, y] = toScreen(c), w = $('warn'); w.style.left = clamp(x, 130, innerWidth - 130) + 'px'; w.style.top = Math.min(y, innerHeight - (innerHeight < 520 ? 250 : 335)) + 'px'; }
 function startAct() {
   B.st = 'act'; $('warn').style.display = 'none'; B.act = { k: B.kind, t: 0, from: foeS.pos.clone(), hit: false, n: 0, max: foe.def.boss ? 3 : G.stage > 2 ? 2 : 1 };
   if (B.kind === 'rush') { au.sfx.roar(foe.def.boss); au.sfx.swing(); }
 }
 // 攻撃が当たる瞬間の判定。直前によけるほど「みきり」
 function impact(need, at) {
-  if (B.over) return false; const g = B.dg, ok = g && g.t < g.d * 0.92 && (need === 'U' ? g.dir === 'up' : g.dir === 'side' && g.s === (need === 'R' ? 1 : -1));
+  if (B.over) return false; const g = B.dg, ok = g && g.t < g.d * 0.92 && g.dir === (need === 'U' ? 'up' : 'side');
   if (ok) { g.won = true;
     if (!save['d' + need]) { save['d' + need] = 1; store(); }
     const perfect = g.t < B.ag.see; B.gauge += perfect ? 0.34 : 0.17;
@@ -527,7 +527,7 @@ function impact(need, at) {
   }
   const guard = g && g.dir === 'back', v = Math.round(B.hitP * (guard ? B.ag.guard : 1) * (0.9 + Math.random() * 0.2)); B.pHp -= v; num(heroC(), v, 'bad'); if (guard) num(heroC().add(V(0, 0.7, 0)), 'ガード！', 'tx');
   B.got = 1; B.ctr = 0; B.gauge = Math.max(0, B.gauge - 0.15); B.combo = 0; $('combo').textContent = ''; B.hurt = guard ? 0.2 : 0.5; B.eng = 0; B.last = 9; au.sfx.hurt(); shake = guard ? 0.25 : 0.55; hitstop(0.08); heroS.sqV -= 9; heroS.jig.z += 0.5; buzz(70); fx.spark(at || heroC(), '#ff6a3a', 36, 6, 0.18, 0.5, 6);
-  const q = $('vig'); q.style.transition = 'none'; q.style.opacity = guard ? 0.4 : 0.85; q.offsetWidth; q.style.transition = 'opacity .5s'; q.style.opacity = 0; hudBattle(); if (B.pHp <= 0) lose(); else if (!guard) num(heroC().add(V(0, 1.1, 0)), { L: 'ひだりが せいかい', R: 'みぎが せいかい', U: 'ジャンプが せいかい' }[need], 'tip'); return true;
+  const q = $('vig'); q.style.transition = 'none'; q.style.opacity = guard ? 0.4 : 0.85; q.offsetWidth; q.style.transition = 'opacity .5s'; q.style.opacity = 0; hudBattle(); if (B.pHp <= 0) lose(); else if (!guard) num(heroC().add(V(0, 1.1, 0)), { S: 'よこが せいかい', U: 'ジャンプが せいかい' }[need], 'tip'); return true;
 }
 // よけた直後は カウンタータイム: 攻撃が大きく効く。ふだんの攻撃は控えめ
 const ctrMul = () => { if (!(B.ctr > 0)) return 0.6; if (!inAir()) return B.ctrX; if (!B.dg.told) { B.dg.told = true; num(heroC().add(V(0, 0.9, 0)), 'くうちゅう こうげき！', 'tx'); } return B.ctrX * 1.2; };
@@ -542,8 +542,8 @@ function endAct() {
   else { B.chain = 0; B.open = hit ? 0 : 2; B.next = Math.max(0.8, 1.7 - st * 0.03) + Math.random() * 0.7; if (!hit) { startCtr(2, 2); B.next = Math.max(B.next, 1.9); } }
   if (!isWeak()) newMark();
 }
-const sideX = () => (cam.aspect < 1 ? 0.12 + B.sd * 0.72 / (foe.def.boss ? 1.25 : 1) : 0.25 + B.sd * 1.25); // 構えたときの立ち位置
-const handPos = () => V(foeS.pos.x + B.sd * 1.15 * foe.def.size, foe.height * 0.72, foeS.pos.z + 0.5); // 構えている側の手
+const sideX = () => foeS.home.x; // 正面で構える（片側に寄ると、よける向きがあるように見えるため）
+const handPos = () => V(foeS.pos.x, foe.height * 0.95, foeS.pos.z + 0.6); // 両手の間（頭の上）
 const shotGeo = new THREE.IcosahedronGeometry(0.3, 3);
 function stepFoe(dt) {
   const h = foeS.home;
@@ -552,23 +552,23 @@ function stepFoe(dt) {
   if (B.st === 'tele') {
     B.tele -= dt; placeWarn(); const k = 1 - B.tele / B.teleM, e = Math.min(1, k * 3.2), sh = Math.sin(now * 55) * 0.025 * k;
     if (B.need === 'U') { foeS.crouch = lerp(foeS.crouch, 0.4, 0.2); foeS.arms = lerp(foeS.arms, -0.7, 0.16); foeS.pos.x = h.x + sh; if (Math.random() < 0.5) fx.spark(V(foeS.pos.x + (Math.random() - 0.5) * 2.4, 0.08, foeS.pos.z + 0.4), '#d09a68', 1, 1.6, 0.2, 0.5, 3, 1); }
-    else { foeS.roll = lerp(foeS.roll, -B.sd * 0.5, 0.17); foeS.turn = lerp(foeS.turn, B.sd * 0.55, 0.17); foeS.armS = lerp(foeS.armS, 1, 0.2); foeS.pos.x = lerp(h.x, sideX(), E.io(e)) + sh; foeS.pos.z = h.z - e * (B.kind === 'rush' ? 0.6 : 0.1); if (B.kind === 'shot') fx.gather(handPos(), foe.def.glow, 2, 0.8); else if (Math.random() < 0.5) fx.spark(handPos(), '#ff6a3a', 1, 0.6, 0.2, 0.35, 0); }
+    else { foeS.roll = lerp(foeS.roll, Math.sin(now * 16) * 0.13, 0.3); foeS.turn = lerp(foeS.turn, 0, 0.17); foeS.lean = lerp(foeS.lean, -0.35, 0.17); /* のけぞって左右にゆれる */ foeS.armS = lerp(foeS.armS, 1, 0.2); foeS.pos.x = lerp(h.x, sideX(), E.io(e)) + sh; foeS.pos.z = h.z - e * (B.kind === 'rush' ? 0.6 : 0.1); if (B.kind === 'shot') fx.gather(handPos(), foe.def.glow, 2, 0.8); else if (Math.random() < 0.5) fx.spark(handPos(), '#ff6a3a', 1, 0.6, 0.2, 0.35, 0); }
     $('warn').classList.toggle('now', B.tele < 0.32); if (B.tele <= 0) startAct(); return;
   }
   const a = B.act; a.t += dt;
   if (a.k === 'rush') {
-    const to = tmp2.copy(heroHome()).setY(0); to.z += 0.2; to.x += B.sd * 0.75; foeS.turn *= 0.88; foeS.roll = lerp(foeS.roll, a.t < 0.3 ? B.sd * 0.25 : 0, 0.25); foeS.armS = lerp(foeS.armS, a.t < 0.3 ? -0.5 : 0, 0.3);
+    const to = tmp2.copy(heroHome()).setY(0); to.z += 0.2; foeS.turn *= 0.88; foeS.roll = lerp(foeS.roll, 0, 0.25); foeS.armS = lerp(foeS.armS, a.t < 0.3 ? -0.5 : 0, 0.3);
     if (a.t < 0.3) { const k = (a.t / 0.3) ** 2; foeS.pos.lerpVectors(a.from, to, k); foeS.lean = lerp(-0.4, 0.55, k); fx.spark(V(foeS.pos.x, 0.1, foeS.pos.z), '#c98a5a', 2, 2, 0.2, 0.5, 2); if (!a.hit && k > 0.62) { a.hit = true; impact(B.need); } }
     else if (a.t < 0.5) { foeS.lean *= 0.85; } else if (a.t < 0.95) { foeS.pos.lerpVectors(to, h, E.io((a.t - 0.5) / 0.45)); foeS.lean *= 0.9; foeS.arms = 0; } else endAct();
   } else if (a.k === 'wave') {
     const u = 0.42; foeS.crouch = lerp(foeS.crouch, a.t < u ? -0.25 : 0, 0.35); if (a.t < u) { foeS.pos.y = Math.sin((a.t / u) * Math.PI) * 1.5; foeS.arms = 1; }
     else { if (!a.land) { a.land = true; foeS.pos.y = 0; foeS.sqV -= 11; foeS.arms = -0.6; shake = 0.5; au.sfx.boom(); const p = V(foeS.pos.x, 0.08, foeS.pos.z); fx.ring(p, '#ff8a3a', 7.5, 0.75, true); fx.ring(p, '#ffe0a0', 6, 0.75, true); fx.spark(p, '#c98a5a', 60, 7, 0.24, 0.8, 9, 0.2); } if (!a.hit && a.t > u + 0.2) { a.hit = true; impact('U'); } if (a.t > u + 0.6) endAct(); }
   } else {
-    if (a.n < a.max && a.t > a.n * 0.95) { a.n++; const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(foe.def.glow).multiplyScalar(2.6) })); scene.add(m); B.shots.push({ m, t: 0, from: handPos(), need: B.need, sd: B.sd }); foeS.armS = -0.6; if (a.n < a.max && Math.random() < 0.5) { B.sd *= -1; B.need = B.sd > 0 ? 'L' : 'R'; } foeS.sqV += 5; au.sfx.swing(); }
-    { const m = a.n < a.max ? 1 : 0; foeS.armS = lerp(foeS.armS, m, 0.14); foeS.roll = lerp(foeS.roll, -B.sd * 0.5 * m, 0.16); foeS.turn = lerp(foeS.turn, B.sd * 0.55 * m, 0.16); foeS.pos.x = lerp(foeS.pos.x, lerp(h.x, sideX(), m), 0.14); if (m) fx.gather(handPos(), foe.def.glow, 1, 0.7); } if (a.n >= a.max && !B.shots.length) endAct();
+    if (a.n < a.max && a.t > a.n * 0.95) { a.n++; const m = new THREE.Mesh(shotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(foe.def.glow).multiplyScalar(2.6) })); scene.add(m); B.shots.push({ m, t: 0, from: handPos(), need: B.need, }); foeS.armS = -0.6; foeS.sqV += 5; au.sfx.swing(); }
+    { const m = a.n < a.max ? 1 : 0; foeS.armS = lerp(foeS.armS, m, 0.14); foeS.roll = lerp(foeS.roll, 0, 0.16); foeS.turn = lerp(foeS.turn, 0, 0.16); foeS.pos.x = lerp(foeS.pos.x, lerp(h.x, sideX(), m), 0.14); if (m) fx.gather(handPos(), foe.def.glow, 1, 0.7); } if (a.n >= a.max && !B.shots.length) endAct();
   }
   for (const s of [...B.shots]) {
-    s.t += dt / 0.52; const to = heroHome(); to.y = 0.8; to.x += s.sd * 0.3; s.m.position.lerpVectors(s.from, to, s.t); s.m.position.y += Math.sin(s.t * 3.14) * 0.5; s.m.scale.setScalar(1 + Math.sin(now * 40) * 0.12); fx.spark(s.m.position, foe.def.glow, 2, 0.7, 0.2, 0.35, 0);
+    s.t += dt / 0.52; const to = heroHome(); to.y = 0.8; s.m.position.lerpVectors(s.from, to, s.t); s.m.position.y += Math.sin(s.t * 3.14) * 0.5; s.m.scale.setScalar(1 + Math.sin(now * 40) * 0.12); fx.spark(s.m.position, foe.def.glow, 2, 0.7, 0.2, 0.35, 0);
     if (!s.hit && s.t > 0.93) { s.hit = true; if (impact(s.need, s.m.position)) s.t = 9; } if (s.t > 1.35) { scene.remove(s.m); B.shots.splice(B.shots.indexOf(s), 1); }
   }
 }
@@ -696,7 +696,7 @@ function tick(rdt) {
     foeS.sqV += (-foeS.sq * 170 - foeS.sqV * 10) * dt; foeS.sq = clamp(foeS.sq + foeS.sqV * dt, -0.35, 0.3); foeS.hit = Math.max(0, foeS.hit - dt * 5); if (mode !== 'battle' || B.st === 'idle') { foeS.lean *= 0.9; for (const k of ['crouch', 'roll', 'turn', 'armS']) foeS[k] *= 0.86; } foeS.kx *= Math.exp(-dt * 7);
     const f = foe, sw = Math.sin(now * 2.2), y = (1 + foeS.sq + sw * 0.018) * (1 - foeS.crouch), x = 1 / Math.sqrt(y); f.group.scale.set(x, y, x); f.group.position.copy(foeS.pos); f.group.position.z -= foeS.hit * 0.12 + foeS.kx; if (foeS.red) f.group.position.x += Math.sin(now * 60) * 0.03;
     f.group.rotation.set(foeS.lean, Math.atan2(hero.position.x - foeS.pos.x, hero.position.z - foeS.pos.z) * 0.8 + foeS.turn, foeS.roll);
-    f.arms.forEach((a, i) => { const sg = i ? -1 : 1; const as = (mode === 'battle' && (i ? -1 : 1) === B.sd ? foeS.armS : 0); a.rotation.set(-(foeS.arms + as * 1.5) * 1.5 + Math.sin(now * 2.2 + i) * 0.1, 0, sg * (foeS.arms * 0.35 + as * 0.5 + Math.sin(now * 2.2 + i * 2) * 0.07)); }); f.wings.forEach((a, i) => { a.rotation.y = (i ? -1 : 1) * (Math.sin(now * 3) * 0.3 + foeS.arms * 0.3); a.rotation.z = (i ? -1 : 1) * Math.sin(now * 3) * 0.15; });
+    f.arms.forEach((a, i) => { const sg = i ? -1 : 1; const as = (mode === 'battle' ? foeS.armS : 0); a.rotation.set(-(foeS.arms + as * 1.5) * 1.5 + Math.sin(now * 2.2 + i) * 0.1, 0, sg * (foeS.arms * 0.35 + as * 0.5 + Math.sin(now * 2.2 + i * 2) * 0.07)); }); f.wings.forEach((a, i) => { a.rotation.y = (i ? -1 : 1) * (Math.sin(now * 3) * 0.3 + foeS.arms * 0.3); a.rotation.z = (i ? -1 : 1) * Math.sin(now * 3) * 0.15; });
     const w = foeS.hit * 0.55, rd = foeS.red * (0.16 + 0.14 * Math.sin(now * 24)); f.mat.userData.u.uFlash.value.setRGB(w + rd, w * 0.9 + rd * 0.1, w * 0.8); const bl = (now + 1) % 4.3 < 0.13 ? 0 : 0.8; f.eyes.forEach((e) => e.userData.lid(bl, e.userData.side));
   }
   if (Egg.on) { if ((Egg.hud = (Egg.hud || 0) + rdt) > 0.12) { Egg.hud = 0; hudSculpt(); } Egg.wob *= Math.exp(-rdt * 4); const w = Math.sin(now * 24) * (0.03 + Egg.wob * 0.12) + Math.sin(now * 2) * 0.02; egg.position.set(0, 2.05, 0); egg.rotation.set(0, now * 0.2, w); egg.position.x = -w * 1.1; }
@@ -720,6 +720,6 @@ function loop(t) {
 }
 goTitle(); tick(0.016); draw();
 document.fonts?.ready.then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); });
-if (DEV) window.G = { agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
+if (DEV) window.G = { FOES, spawnFoe, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
 if (!DEV) requestAnimationFrame((t) => { last = t; loop(t + 1); });
 addEventListener('resize', () => { if (mode === 'battle') setCam(...battleCam(), 3); else if (mode === 'sculpt') setCam(...sculptCam(), 3.5); else if (mode === 'title') setCam(...titleCam(), 2); });
