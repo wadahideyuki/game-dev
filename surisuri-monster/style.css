@@ -178,3 +178,5 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 #goal { max-width: none !important; } #goal span, #goal b { white-space: nowrap; }
 @media (orientation: portrait) and (max-width: 600px) { #goal { position: fixed; right: 8px; top: calc(var(--st) + 182px); margin: 0; padding: 5px 9px 6px; } #goal b { font-size: 12px; } #goal span { font-size: 11px; } }
 @media (orientation: portrait) and (max-width: 600px) { #parts span { font-size: 8.5px; white-space: nowrap; } }
+#role { margin: 0; align-self: stretch; text-align: center; font: 800 13px Maru; color: #fff; background: rgba(42,23,18,.8); border-radius: 9px; padding: 4px 6px; white-space: nowrap; overflow: hidden; } .egg #role { display: none; }
+@media (min-width: 700px) and (min-height: 600px) { #role { font-size: 15px; } } @media (orientation: landscape) and (max-height: 520px) { #role { font-size: 11px; padding: 2px 4px; } }
