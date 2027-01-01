@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -25,7 +25,7 @@
   <div class="foot">
     <p id="best"></p>
     <button id="play" class="btn big">あそぶ</button>
-    <button id="zukanBtn" class="btn sub">ずかん</button>
+    <div class="row"><button id="wazaBtn" class="btn sub">わざ</button><button id="zukanBtn" class="btn sub">ずかん</button></div>
   </div>
 </div>
 
@@ -36,8 +36,8 @@
   </div>
   <div id="guide"><i class="l"></i><i class="t"></i></div>
   <div class="top">
-    <div id="foeCard"><small>つぎの てき</small><b id="foeName"></b><span id="weak">よわてん <em id="weakT"></em></span></div>
-    <div id="clock"><b id="sec">80</b><small>けいけんち</small></div>
+    <div id="foeCard"><small>つぎの てき</small><b id="foeName"></b><span id="weak">よわてん <em id="weakT"></em></span><span id="elr"><em id="elT"></em>には <em id="elM"></em></span></div>
+    <div id="clock"><b id="sec">16</b><small>けいけんち</small></div>
   </div>
   <div class="bot">
     <div id="how"><span data-g="long"><svg viewBox="-12 -12 24 24"><path d="M-10 0h20M-10 0l5-5M-10 0l5 5M10 0l-5-5M10 0l-5 5"/></svg><b>ながく</b><em>そって</em></span><span data-g="wide"><svg viewBox="-12 -12 24 24"><path d="M0-10v20M0-10l-5 5M0-10l5 5M0 10l-5-5M0 10l5-5"/></svg><b>ふとく</b><em>よこぎる</em></span><span data-g="tap"><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="3" class="f"/></svg><b>かたく</b><em></em></span><span data-g="zig"><svg viewBox="-12 -12 24 24"><path d="M-10 5l5-10 5 10 5-10 5 10"/></svg><b>いなずま</b><em></em></span><span data-g="circ"><svg viewBox="-12 -12 24 24"><path d="M1-9a9 9 0 1 1-8 5M-10-8l3 5 5-3"/></svg><b>たつまき</b><em></em></span><span data-g="hold"><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="6" class="f"/></svg><b>はどう</b><em></em></span></div>
@@ -56,7 +56,10 @@
   <div id="warn"><svg viewBox="0 0 260 200"><g class="lr"><path class="la" d="M130 52L50 100l80 48v-28h60V80h-60z"/><path class="ra" d="M130 52l80 48-80 48v-28H70V80h60z"/><path class="x" d="M190 60l60 40-60 40v-24h-30V84h30z"/></g><path class="u" d="M130 5l48 62h-28v50h-40V67H82z"/></svg><b id="wt"></b></div>
   <div id="mark"><div id="mline"><svg viewBox="-100 -30 200 60"><path class="g line" d="M-96 0l30-22v13H66v-13L96 0 66 22V9H-66v13z"/><path class="g s zig" d="M-84 26L-48-26-12 26 24-26 60 26 88-20"/><g class="g circ"><path class="s" d="M6-46a46 46 0 1 1-41 24"/><path d="M-58-18l22-30 14 34z"/></g><g class="g tap"><circle class="s" r="44"/><circle r="17"/></g><g class="g hold"><circle class="s" r="46"/><circle id="hold" r="42"/></g></svg></div><b id="mname"></b><span id="mpip"></span></div>
   <div id="combo"></div>
+  <svg id="demo" viewBox="0 0 64 80" aria-hidden="true"><path d="M24 44V12a7 7 0 0 1 14 0v22l15 4c5 1 7 5 6 10l-3 17c-1 6-5 11-12 11H33c-5 0-8-2-11-6L8 53c-3-4 0-9 5-9 3 0 5 1 7 3z"/></svg>
+  <button id="skip" class="btn sub">れんしゅうを とばす</button>
   <div class="bot col">
+    <div id="tips"><span data-g="line"><svg viewBox="-12 -12 24 24"><path d="M-10 0h20M-10 0l5-5M-10 0l5 5M10 0l-5-5M10 0l-5 5"/></svg><b>こする</b></span><span data-g="zig"><svg viewBox="-12 -12 24 24"><path d="M-10 5l5-10 5 10 5-10 5 10"/></svg><b>いなずま</b></span><span data-g="circ"><svg viewBox="-12 -12 24 24"><path d="M1-9a9 9 0 1 1-8 5M-10-8l3 5 5-3"/></svg><b>たつまき</b></span><span data-g="tap"><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="3" class="f"/></svg><b>れんだ</b></span><span data-g="hold"><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="6" class="f"/></svg><b>はどう</b></span></div>
     <div class="name"><b id="pName"></b><small id="pLv"></small></div>
     <div class="bar hp me" id="pHp"><u></u><i></i></div>
     <div class="bar fever" id="fv"><i></i><span>ラッシュ</span></div>
@@ -72,6 +75,12 @@
   <div class="foot"><button id="again" class="btn big">もういっかい</button><button id="toTitle" class="btn sub">タイトルへ</button></div>
 </div>
 
+<div id="waza" class="scr hide">
+  <h2>わざ</h2>
+  <div id="wl"><div><svg viewBox="-12 -12 24 24"><path d="M-10 0h20M-10 0l5-5M-10 0l5 5M10 0l-5-5M10 0l-5 5"/></svg><p><b>ざんげき</b><span>せんの むきに こする</span><em>いつでも。コンボの きほん</em></p></div><div><svg viewBox="-12 -12 24 24"><path d="M-10 5l5-10 5 10 5-10 5 10"/></svg><p><b>いなずま</b><span>ギザギザに うごかす</span><em><b>みず</b>の てきに つよい</em></p></div><div><svg viewBox="-12 -12 24 24"><path d="M1-9a9 9 0 1 1-8 5M-10-8l3 5 5-3"/></svg><p><b>たつまき</b><span>まるく ぐるぐる</span><em><b>てきの こうげきの あと</b>。どく・ほのおにも つよい</em></p></div><div><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="3" class="f"/></svg><p><b>れんだパンチ</b><span>トントン タップ</span><em><b>てきが よわったら</b> とどめに</em></p></div><div><svg viewBox="-12 -12 24 24"><circle r="9"/><circle r="6" class="f"/></svg><p><b>はどうほう</b><span>ながく おして はなす</span><em><b>いわ・やみ</b>の てきに つよい</em></p></div><p class="nt">おなじ わざを つづけると きかなくなる。まぜて つかおう！</p></div>
+  <div class="foot"><div class="row"><button id="reTut" class="btn">れんしゅう</button><button id="wClose" class="btn sub">とじる</button></div></div>
+</div>
+
 <div id="zukan" class="scr hide">
   <h2>ずかん</h2><div id="spl" class="tags"></div><div id="mats" class="tags"></div><div id="zList"></div>
   <div class="foot"><button id="zClose" class="btn sub">とじる</button></div>
@@ -85,6 +94,6 @@ addEventListener('error', function (e) {
   l.firstChild.textContent = /WebGL/.test(e.message) ? 'この ブラウザは 3Dに たいおうして いません' : 'よみこみに しっぱいしました';
 }, true);
 </script>
-<script src="game.js?v=5"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

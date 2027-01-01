@@ -113,3 +113,30 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 @media (orientation: landscape) { #who { left: 150px; right: auto; justify-items: start; } }
 @media (orientation: landscape) and (min-height: 600px) { #who { left: 210px; } }
 .n.tip { font-size: 24px; color: #fff; animation-duration: 1.5s; }
+
+/* iPad横向き: 操作パネルを右側に縦に並べて、キャラを隠さない */
+@media (orientation: landscape) and (min-height: 521px) {
+  #sculpt .bot { align-self: flex-end; width: min(31vw, 360px); gap: 12px; margin: auto 0; }
+  #how { grid-template-columns: repeat(2, 1fr); gap: 7px; } #how span { grid-template-columns: 30px 1fr; justify-items: start; align-items: center; column-gap: 8px; padding: 7px 10px; } #how svg { grid-row: span 2; width: 28px; height: 28px; } #how b { font-size: 17px; } #how em { font-size: 12px; }
+  #parts { grid-template-columns: repeat(2, 1fr); gap: 7px; } #parts b { font-size: 20px; }
+  #sculpt .row { flex-direction: column-reverse; width: 100%; } #sculpt .row .btn { width: 100%; }
+}
+#spT { paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
+
+#elr { font-size: 14px; } #elr em { color: #7fdcff; font-size: 16px; } #elr #elM { color: #ffe95a; }
+#how .star { box-shadow: 0 0 0 2px #ffe95a, 0 0 12px #ffe95a; }
+#tips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 6px; } #tips span { display: grid; justify-items: center; gap: 1px; padding: 4px 0 5px; border-radius: 11px; border: 2px solid transparent; background: rgba(42,23,18,.72); opacity: .8; }
+#tips svg, #wl svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } #tips .f, #wl .f { fill: #fff; stroke: none; } #tips b { font-size: min(2.9vw, 15px); -webkit-text-stroke: 0; }
+#tips .el { opacity: 1; border-color: #ffe95a; } #tips .el svg { stroke: #ffe95a; } #tips .hot { opacity: 1; background: var(--fire); border-color: #fff; animation: beat .32s infinite; } #tips .tired { opacity: .35; border-color: transparent; }
+#demo { position: absolute; left: 50%; top: 62%; width: 78px; margin-left: -30px; display: none; fill: #fff; stroke: var(--ink); stroke-width: 4; } #skip { display: none; position: absolute; left: 50%; bottom: calc(var(--sb) + 190px); margin-left: -105px; width: 210px; padding: 8px 0 11px; font-size: 16px !important; }
+#waza { background: #3b2119; justify-content: flex-start; gap: 14px; padding-top: calc(var(--st) + 18px); } #waza h2 { font-size: 40px; } #wl { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; gap: 8px; width: 100%; max-width: 720px; align-content: start; }
+#wl > div { display: grid; grid-template-columns: 50px 1fr; align-items: center; gap: 10px; background: var(--bone); color: var(--ink); border-radius: 16px; padding: 9px 13px; } #wl svg { width: 44px; height: 44px; stroke: var(--fire); } #wl .f { fill: var(--fire); } #wl p { display: grid; gap: 1px; font-size: 14px; } #wl p > b { font-size: 20px; } #wl em { font: 800 13px Maru; color: #9a3412; } #wl em b { font-family: inherit; } .nt { text-align: center; color: #fff; padding: 6px; }
+@media (min-width: 700px) and (min-height: 600px) { #tips span { padding: 8px 0 9px; } #tips svg { width: 34px; height: 34px; } #tips b { font-size: 18px; } #skip { bottom: calc(var(--sb) + 250px); } #wl p { font-size: 18px; } #wl p > b { font-size: 26px; } #wl em { font-size: 17px; } }
+@media (orientation: landscape) { #battle .bot.col { max-width: 520px; } }
+@media (orientation: landscape) and (max-height: 520px) { #tips { position: absolute; left: 12px; top: 62px; grid-template-columns: 1fr; margin: 0; width: 62px; } #tips svg { width: 18px; height: 18px; } #tips b { font-size: 10px; } #tips span { padding: 2px 0; } #skip { bottom: auto; top: 66px; left: auto; right: 14px; margin: 0; } #wl { grid-template-columns: 1fr 1fr; } }
+
+#skip { bottom: auto !important; top: calc(var(--st) + 84px); left: 50%; right: auto; margin-left: -105px; } #demo { top: 60%; }
+@media (orientation: portrait) and (max-width: 699px) { #who { top: calc(var(--st) + 130px); } #combo { top: 19%; } }
+@media (orientation: portrait) and (min-width: 700px) { #skip { top: calc(var(--st) + 110px); } }
+@media (orientation: landscape) { #wl { grid-template-columns: 1fr 1fr; } .nt { align-self: center; } }
+@media (orientation: landscape) and (max-height: 520px) { #skip { top: 58px; left: auto; right: 10px; margin: 0; width: 170px; font-size: 13px !important; padding: 5px 0 8px; } #demo { top: 52%; width: 62px; } }

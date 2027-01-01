@@ -56,7 +56,7 @@ export class Clay {
   }
   reset() { this.off.fill(0); for (const p of PARTS) this.g[p] = this.gT[p] = this.st[p] = this.stT[p] = 0; this.fist = this.fistT = 0; this.openT = 0; this.build(); this.measure(); }
   // けいけんち → 育ち具合（はじめはぐんぐん、だんだんゆっくり）
-  setGrow(parts, snap) { for (const p of PARTS) { this.gT[p] = 1.45 * (1 - Math.exp(-parts[p] / 42)); if (snap) this.g[p] = this.gT[p]; } if (snap) { this.build(); this.measure(); } }
+  setGrow(parts, snap) { for (const p of PARTS) { this.gT[p] = 1.45 * (1 - Math.exp(-parts[p] / 34)); if (snap) this.g[p] = this.gT[p]; } if (snap) { this.build(); this.measure(); } }
   buildLimb(p) { // 中心線・太さ・断面の向きをまとめて計算しておく
     const g = this.g[p], ln = 1 + 0.42 * this.st[p], th = 1 - 0.34 * this.st[p], R = REGION[p], c = (this._c ||= Array.from({ length: LUT + 1 }, () => new THREE.Vector3())), T = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), L = this.lut;
     for (let i = 0; i <= LUT; i++) { const t = i / LUT;
