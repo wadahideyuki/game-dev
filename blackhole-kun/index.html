@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ブラックホールくん</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="えんぴつから がっこうまで ぜんぶ のみこめ！">
+<meta name="theme-color" content="#1a0f3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ブラックホール">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="speed"></div><div id="flash"></div><div id="nums"></div>
+<div id="stick"><i></i></div>
+
+<div id="hud" class="hide">
+  <div id="sz"><b id="lv"></b><i><u id="xp"></u></i><div id="next"><small>つぎは</small><img id="nxI" alt=""><span id="nxT"></span></div></div>
+  <b id="time"></b>
+  <div id="sc"><b id="pow"></b><small id="cnt"></small></div>
+  <em id="cmb"></em>
+  <div id="fv"><b>フィーバー</b><i><u id="fever"></u></i></div>
+</div>
+<div id="bossHud" class="hide"><b id="bName"></b><div id="bBar"><u id="bHp"></u><span id="bN"></span></div><div id="bL"><small>たまった パワー</small><b id="bPow"></b><em id="bMul"></em></div></div>
+<p id="hint"></p>
+<div id="call"><b></b><span></span></div>
+
+<div id="title" class="scr">
+  <h1><span>ブラックホール</span><span>くん</span></h1>
+  <div class="menu">
+    <div id="stage"><button id="sL" aria-label="まえの ステージ">◀</button><div><small id="sN"></small><b id="sT"></b><small id="sB"></small></div><button id="sR" aria-label="つぎの ステージ">▶</button></div>
+    <div class="row"><button id="play" class="btn big">のみこむ！</button><button id="zB" class="btn">ずかん<small id="zN"></small></button></div>
+    <div id="shop"><p><span>コインで つよくなろう</span><b id="coin"></b></p><div id="ups"></div></div>
+  </div>
+</div>
+<div id="result" class="scr hide"><h2 id="rT"></h2><div id="rI"></div><p id="rNt"></p><div id="rN"></div><div id="rCo"><i></i><b id="rC"></b></div><button id="ok" class="btn big">つよくする</button></div>
+<div id="zukan" class="scr hide"><h2>ずかん</h2><div id="zL"></div><button id="zX" class="btn">とじる</button></div>
+<button id="snd" aria-label="おと"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/><path class="no" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<div id="nogl" class="scr hide"><h2>ごめんね</h2><p>この たんまつでは 3Dを ひょうじできません</p></div>
+<script src="game.js?v=1"></script>
+</body>
+</html>
