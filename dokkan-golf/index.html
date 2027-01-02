@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ドッカンゴルフ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="ひっぱって はなして ドッカン！ 4にんまで あそべる 3Dゴルフ">
+<meta name="theme-color" content="#10233f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ドッカンゴルフ">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="speed"></div><div id="flash"></div>
+<svg id="sling"><line/><circle class="a" r="13"/><circle class="b" r="30"/></svg>
+<div id="nums"></div>
+
+<div id="hud" class="hide">
+  <div id="hole"><b id="holeN"></b><span id="holeT"></span><em id="dist"></em></div>
+  <div id="chips"></div>
+  <div id="power"><i></i><u></u><b></b></div>
+  <div id="bottom">
+    <p id="hint"></p>
+    <div id="clubs">
+      <button data-l="0"><svg viewBox="0 0 40 24"><path d="M3 20h32M29 15l6 5-6 4"/></svg><b>ころがす</b></button>
+      <button data-l="1"><svg viewBox="0 0 40 24"><path d="M3 21Q19-3 36 19M29 17l7 3 1-7"/></svg><b>とばす</b></button>
+      <button data-l="2"><svg viewBox="0 0 40 24"><path d="M8 22Q19-16 31 19M25 17l6 4 3-7"/></svg><b>たかく</b></button>
+    </div>
+    <button id="turbo" class="hide"><b>ターボ！</b></button>
+  </div>
+</div>
+
+<div id="call"><b></b><span></span></div>
+
+<div id="title" class="scr">
+  <h1><span>ドッカン</span><span>ゴルフ</span></h1>
+  <div class="menu">
+    <div class="pick" id="pN"><button data-n="1">1人</button><button data-n="2">2人</button><button data-n="3">3人</button><button data-n="4">4人</button></div>
+    <div class="pick" id="pC"></div>
+    <button id="play" class="btn big">スタート</button>
+    <button id="cont" class="btn sub hide">つづきから</button>
+  </div>
+</div>
+
+<div id="score" class="scr hide"><h2 id="scT"></h2><div id="scL"></div><p id="scN"></p><div class="row"><button id="scB" class="btn big">つぎの ホール</button></div></div>
+
+<div id="tools"><button id="snd" aria-label="おと"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="home" aria-label="やめる" class="hide"><svg viewBox="0 0 24 24"><path d="M4 12L12 5l8 7M7 11v8h10v-8"/></svg></button></div>
+<div id="ask" class="scr hide"><h2>タイトルに もどる？</h2><p>この ホールの はじめから つづけられるよ</p><div class="row"><button id="askY" class="btn sub">もどる</button><button id="askN" class="btn big">つづける</button></div></div>
+<div id="nogl" class="scr hide"><h2>3Dが つかえません</h2><p>べつの ブラウザで ひらいてね</p></div>
+<script src="game.js?v=1"></script>
+</body>
+</html>
