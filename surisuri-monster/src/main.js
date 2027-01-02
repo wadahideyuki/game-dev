@@ -130,9 +130,10 @@ const S = { on: false, unit: 0, n: 0, resolve: null, part: 'head', sp: '', done:
 const START_EXP = 18; // さいしょは1段階ぶんだけ
 const need = (lv) => 16 + 1.1 * lv; // 次のレベルに必要なけいけんち
 const winExp = (boss) => (boss ? 34 : 18);
-// 勝ったときのボーナス: ノーダメージ 2倍 / 20秒以内 2倍（両方なら4倍）/ 10秒以内は さらに +100
-const FAST = 20, FLASH = 10, FLASH_EXP = 100;
-function bonuses(hits, sec) { const o = [], t = sec.toFixed(1) + 'びょう'; if (!hits) o.push({ t: 'ノーダメージ！', s: 'けいけんち 2ばい', c: '#7fe6ff', x: 2, a: 0 }); if (sec <= FAST) o.push({ t: 'スピード げきは！', s: `${t}・けいけんち 2ばい`, c: '#8dff6a', x: 2, a: 0 }); if (sec <= FLASH) o.push({ t: 'しんそく！！', s: `${t}・ボーナス +${FLASH_EXP}`, c: '#ffd23c', x: 1, a: FLASH_EXP }); return o; }
+// 勝ったときのボーナス: 早いほど倍率が上がる（60秒 1倍 → 20秒 2倍 → 10秒 3倍 → それより早いと さらに）/ 10秒以内は +100 / ノーダメージ 2倍
+const SLOW = 60, FAST = 20, FLASH = 10, FLASH_EXP = 100;
+const speedMul = (t) => Math.floor((t >= SLOW ? 1 : t >= FAST ? 1 + (SLOW - t) / (SLOW - FAST) : t >= FLASH ? 2 + (FAST - t) / (FAST - FLASH) : 3 + (FLASH - t) * 0.1) * 10 + 1e-6) / 10;
+function bonuses(hits, sec) { const o = [], t = sec.toFixed(1) + 'びょう', m = speedMul(sec); if (!hits) o.push({ t: 'ノーダメージ！', s: 'けいけんち 2ばい', c: '#7fe6ff', x: 2, a: 0 }); if (m > 1) o.push({ t: sec <= FAST ? 'スピード げきは！' : 'タイム ボーナス', s: `${t}・けいけんち ${m}ばい`, c: '#8dff6a', x: m, a: 0 }); if (sec <= FLASH) o.push({ t: 'しんそく！！', s: `${t}・ボーナス +${FLASH_EXP}`, c: '#ffd23c', x: 1, a: FLASH_EXP }); return o; }
 const AGES = [8, 20, 35, 60]; // こども / わかもの / おとな / でんせつ になるレベル
 const MAT_LV = [[90, 7], [75, 6], [60, 5], [47, 4], [35, 3], [22, 2], [14, 1], [1, 0]]; // ギャラクシー, オーロラ, マグマ, クリスタル, おうごん, てつ, いわ, ねんど
 const matOf = (lv) => MAT_LV.find((a) => lv >= a[0])[1];
@@ -419,7 +420,7 @@ function startFoe(t, sub) {
   $('mark').style.display = $('demo').style.display = 'none'; ink.cancel(); drawInk(); freshStroke(); drawTips(); call(t || 'てきの ターン！', '#ff7a4a', 0.9, sub || 'うごきを みて よけろ！'); au.sfx.swing();
 }
 function hudTurn() {
-  { const e = $('btime'), t = B.clk, k = B.tut >= 0 ? '' : `${t <= FLASH ? 'f' : t <= FAST ? 'q' : ''}`; e.style.display = B.tut >= 0 ? 'none' : ''; e.className = k; e.textContent = `${t.toFixed(1)}びょう${t <= FLASH ? `（${FLASH}びょうで +${FLASH_EXP}）` : t <= FAST ? `（${FAST}びょうで 2ばい）` : ''}${B.hits ? '' : '・ノーダメ'}`; }
+  { const e = $('btime'), t = B.clk, k = B.tut >= 0 ? '' : `${t <= FLASH ? 'f' : t <= FAST ? 'q' : ''}`; e.style.display = B.tut >= 0 ? 'none' : ''; e.className = k; e.textContent = `${t.toFixed(1)}びょう・けいけんち ${speedMul(t)}ばい${t <= FLASH ? ` +${FLASH_EXP}` : ''}${B.hits ? '' : '・ノーダメ'}`; }
   const e = $('ctr'), me = B.turn === 'me', on = B.on && !B.over && B.tut < 0 && B.rush <= 0; e.style.display = on ? 'block' : 'none'; if (!on) return; $('battle').classList.toggle('foeT', !me); e.className = me ? (B.bonus > 2 ? 'big' : '') : 'foe';
   $('ctrT').textContent = me ? 'きみの ターン' + (B.bonus > 1 ? ` ${B.bonus}ばい` : '') : 'てきの ターン'; $('ctrB').style.transform = `scaleX(${me ? clamp(B.tt / B.ttM, 0, 1) : 0})`;
 }
@@ -671,7 +672,7 @@ async function kill() {
   }, E.lin);
   orbs.forEach((o) => scene.remove(o.m)); G.exp += gain; num(heroC().add(V(0, 1, 0)), `けいけんち +${gain}`, 'exp'); au.sfx.charge(3); await wait(0.6);
   for (const [i, b] of bon.entries()) { // ボーナスを1つずつ見せて、けいけんちが増えていく
-    const up = gain * b.x + b.a - gain; gain += up; G.exp += up; call(b.t, b.c, 0.95, b.s); num(heroC().add(V(0, -1, 0)), `けいけんち +${up}`, 'exp'); au.sfx.charge(3); if (b.a) { au.sfx.rare(); flash(0.3, b.c); } fx.spark(heroC(), b.c, 50 + b.a * 0.6, 6, 0.18, 0.9, 3); fx.ring(heroC(), b.c, 3 + i, 0.5, false, cam); heroS.sqV += 5; buzz(30); await wait(0.9);
+    const up = Math.round(gain * b.x + b.a) - gain; gain += up; G.exp += up; call(b.t, b.c, 0.95, b.s); num(heroC().add(V(0, -1, 0)), `けいけんち +${up}`, 'exp'); au.sfx.charge(3); if (b.a) { au.sfx.rare(); flash(0.3, b.c); } fx.spark(heroC(), b.c, 50 + b.a * 0.6, 6, 0.18, 0.9, 3); fx.ring(heroC(), b.c, 3 + i, 0.5, false, cam); heroS.sqV += 5; buzz(30); await wait(0.9);
   }
   await wait(0.2); B.resolve(true);
 }
@@ -800,6 +801,6 @@ function loop(t) {
 }
 goTitle(); tick(0.016); draw();
 document.fonts?.ready.then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); });
-if (DEV) window.G = { bonuses, useSlot, WAZA, can, setView, stats, ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
+if (DEV) window.G = { speedMul, bonuses, useSlot, WAZA, can, setView, stats, ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
 if (!DEV) requestAnimationFrame((t) => { last = t; loop(t + 1); });
 addEventListener('resize', () => { if (mode === 'battle') setCam(...battleCam(), 3); else if (mode === 'sculpt') setCam(...sculptCam(), 3.5); else if (mode === 'title') setCam(...titleCam(), 2); });

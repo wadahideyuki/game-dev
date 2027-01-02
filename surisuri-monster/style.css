@@ -227,3 +227,4 @@ h2 { font-size: min(13vw, 76px); -webkit-text-stroke-width: 12px; color: var(--s
 @media (orientation: portrait) and (min-width: 700px) { #btime { top: calc(var(--st) + 150px); } }
 @media (orientation: landscape) and (max-height: 520px) { #btime { left: 10px; top: calc(var(--st) + 8px); width: 108px; white-space: normal; text-align: center; } }
 @media (orientation: landscape) and (min-width: 700px) and (min-height: 600px) { #btime { top: calc(var(--st) + 84px); } }
+@media (orientation: landscape) and (max-height: 520px) { #btime { left: 6px; top: calc(var(--st) + 4px); width: 132px; font-size: 10px; padding: 2px 5px 3px; } }
