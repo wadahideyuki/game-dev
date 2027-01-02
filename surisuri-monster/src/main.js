@@ -130,6 +130,9 @@ const S = { on: false, unit: 0, n: 0, resolve: null, part: 'head', sp: '', done:
 const START_EXP = 18; // さいしょは1段階ぶんだけ
 const need = (lv) => 16 + 1.1 * lv; // 次のレベルに必要なけいけんち
 const winExp = (boss) => (boss ? 34 : 18);
+// 勝ったときのボーナス: ノーダメージ 2倍 / 20秒以内 2倍（両方なら4倍）/ 10秒以内は さらに +100
+const FAST = 20, FLASH = 10, FLASH_EXP = 100;
+function bonuses(hits, sec) { const o = [], t = sec.toFixed(1) + 'びょう'; if (!hits) o.push({ t: 'ノーダメージ！', s: 'けいけんち 2ばい', c: '#7fe6ff', x: 2, a: 0 }); if (sec <= FAST) o.push({ t: 'スピード げきは！', s: `${t}・けいけんち 2ばい`, c: '#8dff6a', x: 2, a: 0 }); if (sec <= FLASH) o.push({ t: 'しんそく！！', s: `${t}・ボーナス +${FLASH_EXP}`, c: '#ffd23c', x: 1, a: FLASH_EXP }); return o; }
 const AGES = [8, 20, 35, 60]; // こども / わかもの / おとな / でんせつ になるレベル
 const MAT_LV = [[90, 7], [75, 6], [60, 5], [47, 4], [35, 3], [22, 2], [14, 1], [1, 0]]; // ギャラクシー, オーロラ, マグマ, クリスタル, おうごん, てつ, いわ, ねんど
 const matOf = (lv) => MAT_LV.find((a) => lv >= a[0])[1];
@@ -380,7 +383,7 @@ const power = (lv, p) => (1 + 0.2 * (lv - 1)) * (0.85 + 0.1 * p);
 async function battle() {
   const st = G.stage, d = foe.def, i = clay.info, sv = stats(), P0 = par(st), late = Math.min(1, st / 60);
   Object.assign(B, { on: false, over: false, t: 0, eng: 0, last: 9, cool: 0, combo: 0, seq: 0, side: 1, gauge: B.gauge || 0, rush: 0, rushU: 0, n: 0, dg: null, dgCool: 0, hurt: 0, yaw: 0, spin: 0, hop: 0,
-    charge: 0, sv, turn: 'wait', tt: 0, ttM: 1, left: 0, bonus: 1, shield: 0, healed: 0, taught: 0, gotT: 0, dodT: 0, perfT: 0, grace: 0, tut: save.tut ? -1 : 0, open: 0, elSaid: 0, lastT: '', rep: 0, wk: 0, told: {}, mk: null, brk: 0, miss: 0, st: 'idle', next: 1, tele: 0, act: null, ai: 0, stun: 0, shots: [],
+    charge: 0, sv, turn: 'wait', tt: 0, ttM: 1, left: 0, bonus: 1, shield: 0, healed: 0, taught: 0, gotT: 0, dodT: 0, perfT: 0, hits: 0, clk: 0, grace: 0, tut: save.tut ? -1 : 0, open: 0, elSaid: 0, lastT: '', rep: 0, wk: 0, told: {}, mk: null, brk: 0, miss: 0, st: 'idle', next: 1, tele: 0, act: null, ai: 0, stun: 0, shots: [],
     eMax: Math.round((st < 1 ? 500 : 640) * power(P0.lv, P0.p) * (1 + 0.55 * late) * (d.boss ? 1.4 : 1)), pMax: 100 + 9 * G.lv, atk: 7 * (1 + 0.2 * (G.lv - 1)) * (1 + 0.07 * sv.wide), cad: 0.19, hitP: (100 + 9 * P0.lv) * (Math.min(0.19, 0.14 + st * 0.01) + 0.03 * late) * (d.boss ? 1.2 : 1) / (1 + 0.09 * sv.circ) });
   B.ag = agile(); B.eHp = B.eMax; { const q = SPECIES[G.sp]; B.atk *= q.atk || 1; B.pMax = Math.round(B.pMax * (q.hp || 1)); } B.pHp = B.pMax; clay.openT = 1;
   const from = heroS.pos.clone(), sc0 = heroS.scale, sc1 = (1.7 / Math.max(i.H, i.W * 0.9)) * [0.62, 0.78, 0.95, 1.1, 1.28][G.age || 0], to = heroHome(sc1), fy = Math.atan2(Math.sin(heroS.yaw), Math.cos(heroS.yaw));
@@ -416,6 +419,7 @@ function startFoe(t, sub) {
   $('mark').style.display = $('demo').style.display = 'none'; ink.cancel(); drawInk(); freshStroke(); drawTips(); call(t || 'てきの ターン！', '#ff7a4a', 0.9, sub || 'うごきを みて よけろ！'); au.sfx.swing();
 }
 function hudTurn() {
+  { const e = $('btime'), t = B.clk, k = B.tut >= 0 ? '' : `${t <= FLASH ? 'f' : t <= FAST ? 'q' : ''}`; e.style.display = B.tut >= 0 ? 'none' : ''; e.className = k; e.textContent = `${t.toFixed(1)}びょう${t <= FLASH ? `（${FLASH}びょうで +${FLASH_EXP}）` : t <= FAST ? `（${FAST}びょうで 2ばい）` : ''}${B.hits ? '' : '・ノーダメ'}`; }
   const e = $('ctr'), me = B.turn === 'me', on = B.on && !B.over && B.tut < 0 && B.rush <= 0; e.style.display = on ? 'block' : 'none'; if (!on) return; $('battle').classList.toggle('foeT', !me); e.className = me ? (B.bonus > 2 ? 'big' : '') : 'foe';
   $('ctrT').textContent = me ? 'きみの ターン' + (B.bonus > 1 ? ` ${B.bonus}ばい` : '') : 'てきの ターン'; $('ctrB').style.transform = `scaleX(${me ? clamp(B.tt / B.ttM, 0, 1) : 0})`;
 }
@@ -593,7 +597,7 @@ function impact(need, at) {
     hudBattle(); return false;
   }
   const guard = g && g.dir === 'back', v = Math.round(B.hitP * (guard ? B.ag.guard : 1) * (B.shield ? 0.45 : 1) * (0.9 + Math.random() * 0.2)); B.pHp -= v; num(heroC(), v, 'bad'); if (guard) num(heroC().add(V(0, 0.7, 0)), 'ガード！', 'tx');
-  B.gotT = 1; B.gauge = Math.max(0, B.gauge - 0.15); B.combo = 0; $('combo').textContent = ''; B.hurt = guard ? 0.2 : 0.5; B.eng = 0; B.last = 9; au.sfx.hurt(); shake = guard ? 0.25 : 0.55; hitstop(0.08); heroS.sqV -= 9; heroS.jig.z += 0.5; buzz(70); fx.spark(at || heroC(), '#ff6a3a', 36, 6, 0.18, 0.5, 6);
+  B.gotT = 1; B.hits++; B.gauge = Math.max(0, B.gauge - 0.15); B.combo = 0; $('combo').textContent = ''; B.hurt = guard ? 0.2 : 0.5; B.eng = 0; B.last = 9; au.sfx.hurt(); shake = guard ? 0.25 : 0.55; hitstop(0.08); heroS.sqV -= 9; heroS.jig.z += 0.5; buzz(70); fx.spark(at || heroC(), '#ff6a3a', 36, 6, 0.18, 0.5, 6);
   const q = $('vig'); q.style.transition = 'none'; q.style.opacity = guard ? 0.4 : 0.85; q.offsetWidth; q.style.transition = 'opacity .5s'; q.style.opacity = 0; hudBattle(); if (B.pHp <= 0) lose(); else if (!guard) num(heroC().add(V(0, 1.1, 0)), { S: 'よこが せいかい', U: 'ジャンプが せいかい' }[need], 'tip'); return true;
 }
 // よけきった次のターンは、どの攻撃も同じように強くなる（とくべつ扱いの技はない）
@@ -648,7 +652,7 @@ function stepTurn(dt) {
   if (stamps.some((s) => s.hit)) return; if (draw && (B.grace -= dt) > 0) return; startFoe();
 }
 function stepBattle(dt) {
-  if (B.over) { bubble.visible = false; ink.cancel(); drawInk(); $('ctr').style.display = 'none'; return; } if (ink.live) { ink.t += dt; drawInk(); } stepStamps(dt); B.t += dt; B.slowHud = (B.slowHud || 0) + dt;
+  if (B.over) { bubble.visible = false; ink.cancel(); drawInk(); $('ctr').style.display = 'none'; return; } if (ink.live) { ink.t += dt; drawInk(); } stepStamps(dt); B.t += dt; if (B.on && B.tut < 0) B.clk += dt; B.slowHud = (B.slowHud || 0) + dt;
   if (B.rush > 0) { B.rush -= dt; hudBattle(); if (B.rush <= 0) endRush(); }
   if (B.over) return; stepHero(dt); stepFoe(dt); stepTurn(dt); hudTurn(); if (B.mk?.life && !threat() && (B.mk.life -= dt) <= 0) { B.lastSh = B.brk; newMark(); } if (B.mk) { const m = B.mk; if (m.spin && !threat() && B.stun <= 0) { m.a += m.spin * dt; m.p = nearPart(m.a); } drawMark(); }
 }
@@ -657,7 +661,7 @@ async function kill() {
   slowmo(0.22, 0.7); flash(0.8); au.sfx.hit(3); shake = 0.5; buzz([60, 40, 120]);
   await wait(0.28); foe.group.visible = false; au.sfx.boom(); shake = 0.75; fx.burst(c, foe.def.body().prims[0].col, 60); fx.spark(c, g, 190, 10, 0.3, 1.3, 5); fx.spark(c, '#fff0c0', 60, 6, 0.2, 1.6, 2); fx.ring(c, g, 6, 0.7, false, cam); fx.ring(V(c.x, 0.07, c.z), '#ffd0a0', 7, 0.8, true);
   clay.mouthOpen = 1; const h = heroHome(), a = heroS.pos.clone(); tween(0.4, (k) => { heroS.pos.lerpVectors(a, h, k); heroS.tilt *= 0.8; heroS.roll *= 0.8; });
-  const gain = winExp(foe.def.boss); await wait(0.45); call('げきは！', '#ffd23c', 1.3); au.sfx.win(); au.setMode('calm'); show('battle', false);
+  let gain = winExp(foe.def.boss); const bon = bonuses(B.hits, B.clk); await wait(0.45); call('げきは！', '#ffd23c', 1.3); au.sfx.win(); au.setMode('calm'); show('battle', false);
   // けいけんちの玉が飛び散って、吸い込まれる
   const orbs = Array.from({ length: 16 }, (_, i) => { const m = new THREE.Mesh(shotGeo, orbMat); m.scale.setScalar(0.42); scene.add(m); const e = V(c.x + (Math.random() - 0.5) * 4.5, 0.25, c.z + Math.random() * 3); return { m, e, d: 0.55 + i * 0.055 }; });
   const y0 = heroS.yaw; setCam(0.25, 0.18, fit(6.6, 4), h.x, 1.15, h.z - 0.2, 3.2); let got = 0;
@@ -665,7 +669,11 @@ async function kill() {
     const t = k * 1.9; heroS.yaw = lerp(y0, 6.283 + 0.25, Math.min(1, k * 2.2)); heroS.pos.y = h.y + Math.abs(Math.sin(k * 12.57)) * 0.5 * (k > 0.25 ? 1 : 0);
     orbs.forEach((o, i) => { if (o.x) return; if (t < 0.5) { const q = t / 0.5; o.m.position.lerpVectors(c, o.e, q); o.m.position.y += Math.sin(q * 3.14) * 1.8; } else if (t > o.d) { const q = Math.min(1, (t - o.d) / 0.3); o.m.position.lerpVectors(o.e, heroC(), q * q); if (q >= 1) { o.x = 1; scene.remove(o.m); au.sfx.orb(got++); fx.spark(heroC(), '#9dff6a', 6, 3, 0.13, 0.4, 2); heroS.sqV += 2; } } });
   }, E.lin);
-  orbs.forEach((o) => scene.remove(o.m)); G.exp += gain; num(heroC().add(V(0, 1, 0)), `けいけんち +${gain}`, 'exp'); au.sfx.charge(3); await wait(0.7); B.resolve(true);
+  orbs.forEach((o) => scene.remove(o.m)); G.exp += gain; num(heroC().add(V(0, 1, 0)), `けいけんち +${gain}`, 'exp'); au.sfx.charge(3); await wait(0.6);
+  for (const [i, b] of bon.entries()) { // ボーナスを1つずつ見せて、けいけんちが増えていく
+    const up = gain * b.x + b.a - gain; gain += up; G.exp += up; call(b.t, b.c, 0.95, b.s); num(heroC().add(V(0, -1, 0)), `けいけんち +${up}`, 'exp'); au.sfx.charge(3); if (b.a) { au.sfx.rare(); flash(0.3, b.c); } fx.spark(heroC(), b.c, 50 + b.a * 0.6, 6, 0.18, 0.9, 3); fx.ring(heroC(), b.c, 3 + i, 0.5, false, cam); heroS.sqV += 5; buzz(30); await wait(0.9);
+  }
+  await wait(0.2); B.resolve(true);
 }
 const orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 3.2, 0.5) });
 async function lose() {
@@ -792,6 +800,6 @@ function loop(t) {
 }
 goTitle(); tick(0.016); draw();
 document.fonts?.ready.then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); });
-if (DEV) window.G = { useSlot, WAZA, can, setView, stats, ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
+if (DEV) window.G = { bonuses, useSlot, WAZA, can, setView, stats, ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
 if (!DEV) requestAnimationFrame((t) => { last = t; loop(t + 1); });
 addEventListener('resize', () => { if (mode === 'battle') setCam(...battleCam(), 3); else if (mode === 'sculpt') setCam(...sculptCam(), 3.5); else if (mode === 'title') setCam(...titleCam(), 2); });
