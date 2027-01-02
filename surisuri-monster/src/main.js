@@ -24,7 +24,12 @@ const NAMES = ['トゲドン', 'ツンガー', 'ハリゴン', 'ガシガシ', '
 const KEY = 'surisuri-monster';
 let save = { best: 0, zukan: [], mats: ['clay'], sp: [] };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+// ---- セーブは3つ。save の下の項目は「いまのセーブ」のもの。ずかんは共通 ----
+const PER = ['run', 'goal', 'know', 'tut', 'dS', 'dU'];
+const pack = () => Object.fromEntries(PER.filter((k) => save[k] !== undefined).map((k) => [k, save[k]]));
+save.slot = [0, 1, 2].includes(save.slot) ? save.slot : 0; save.slots = Array.from({ length: 3 }, (_, i) => save.slots?.[i] || {}); save.slots[save.slot] = pack();
+function useSlot(i) { save.slots[save.slot] = pack(); save.slot = i; for (const k of PER) delete save[k]; Object.assign(save, structuredClone(save.slots[i])); store(); }
+const store = () => { save.slots[save.slot] = pack(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 
 // ---------- レンダラー ----------
 const canvas = $('c');
@@ -104,10 +109,18 @@ function goTitle() {
   mode = 'title'; au.setMode('calm'); clay.reset(); if (save.run) loadRun(); else { decorate(); G.mat = 3; } clay.openT = 1; $('play').textContent = save.run ? 'つづきから' : 'あそぶ'; $('fresh').style.display = save.run ? '' : 'none'; spawnFoe(Math.floor(Math.random() * 5));
   { const t = Math.min(1, 2.5 / (clay.info.H + (G.sp === 'dragon' && G.age > 1 ? 1 : 0))); heroS.scale = t * (cam.aspect > 1.15 ? 1 : 0.85); } placeOnPedestal(true); heroS.yaw = 0; heroS.tilt = heroS.roll = 0; world.pedestal.position.y = 0;
   ['sculpt', 'battle', 'result', 'zukan', 'waza', 'ask', 'pick', 'hint'].forEach((i) => show(i, false)); show('title');
-  $('best').textContent = save.run ? `${save.run.name} Lv.${save.run.lv}・${save.run.stage}たい げきは` : '';
+  drawSlots();
   setCam(...titleCam(), 2, true);
 }
-const titleCam = () => cam.aspect > 1.15 ? [0.1, 0.1, 6.9, -1.35, 1.75, 0] : [0.1, 0.1, fit(6.8, 4.1), 0, 1.95, 0];
+let running = false;
+function drawSlots() {
+  $('slots').replaceChildren(...save.slots.map((q, i) => {
+    const b = document.createElement('button'), R = q.run, n = document.createElement('small'), t = document.createElement('b'), l = document.createElement('em'), z = R && save.zukan.find((e) => e.id === R.id);
+    if (z?.i) { const g = new Image(); g.src = z.i; g.alt = ''; b.append(g); } else { const g = document.createElement('i'); b.append(g); }
+    n.textContent = i + 1; t.textContent = R ? R.name : 'あき'; l.textContent = R ? `Lv.${R.lv}` : 'たまご'; b.append(n, t, l); b.className = i === save.slot ? 'on' : ''; b.onclick = () => { if (running || i === save.slot) return; au.unlock(); au.sfx.tap(); useSlot(i); goTitle(); }; return b;
+  }));
+}
+const titleCam = () => cam.aspect > 1.15 ? [0.1, 0.1, 6.9, -1.35, 1.75, 0] : [0.1, 0.1, fit(7.2, 4.3), 0, 1.5, 0];
 // タイトル用に育ちきったドラゴンを見せる
 function decorate() { G.sp = 'dragon'; G.lv = 50; G.age = 3; G.parts = { head: 400, arm: 400, leg: 400, tail: 480, neck: 230, back: 420, body: 120 }; G.sh = newSh(); G.tech = { ...newTech(), circ: 200 }; feats.set('dragon', 3); clay.furT = 0; clay.setGrow(G.parts, true); }
 
@@ -183,7 +196,7 @@ async function sculpt(first) {
   }
   heroS.yaw = heroS.yawT = 0; heroS.tilt = heroS.roll = 0; heroS.scale = 1; clay.measure(); placeOnPedestal(true); world.pedestal.position.y = 0;
   setCam(...sculptCam(), 3.5); $('foeName').textContent = foe.label; $('weakT').textContent = PART[foe.def.weak].name; $('elT').textContent = foe.el; $('elM').textContent = TECH[foe.elT].move; $('foeSp').textContent = foeSpd(G.stage, foe.def.id);
-  Object.assign(S, { on: true, unit: 0, n: 0, done: 0, pend: 0, cur: '', max: G.exp, rubbed: false }); selectPart(first ? 'arm' : S.part || 'arm'); setView(save.min); hudSculpt(); show('sculpt'); if (first) { S.on = false; await hatch(); S.on = true; freshStroke(); P.onClay = false; }
+  Object.assign(S, { on: true, unit: 0, n: 0, done: 0, pend: 0, cur: '', max: G.exp, rubbed: false }); selectPart(first ? 'arm' : S.part || 'arm'); setView(save.min); $('home').style.display = first ? 'none' : ''; hudSculpt(); show('sculpt'); if (first) { S.on = false; await hatch(); S.on = true; freshStroke(); P.onClay = false; }
   hint(first ? 'すきな ところを すりすり！\nうごかしかたで のうりょくが かわる' : 'もっと そだてよう！', cam.aspect > 1 ? '36%' : '45%');
   await new Promise((r) => (S.resolve = r)); S.on = false; au.rub(0); hint(''); show('sculpt', false);
 }
@@ -694,7 +707,7 @@ async function reveal(first) {
   clay.openT = 1; clay.open = 1; clay.mouthOpen = 1; flash(0.9); shake = 0.45; if (G.sp === 'egg') au.sfx.piyo(); else au.sfx.roar(false); au.sfx.rare(); fx.ring(heroS.pos, '#ffe9a8', 5, 0.6, false, cam); fx.spark(heroS.pos, '#ffd23c', 110, 8, 0.2, 1, 4); buzz([30, 30, 100]);
   call(G.name, '#ffd23c', 1.6, G.sp === 'egg' ? 'ひよこ' : `${MATS[G.mat].name}の ${spName()}`); await wait(1.5); clay.mouthOpen = 0.2; G.shot = snapshot();
 }
-let running = false;
+
 async function run(fresh) {
   if (running) return; running = true; au.sfx.tap(); show('ask', false); B.gauge = 0; let first = !!fresh || !save.run, win;
   if (first) { G.stage = 0; G.id = Date.now(); G.shownAge = -1; } else { loadRun(); G.shownAge = G.age; }
@@ -710,7 +723,7 @@ async function gotoPedestal() { const a = heroS.pos.clone(), s = heroS.scale, r 
 
 const tap = (id, f) => $(id).addEventListener('click', () => { au.unlock(); f(); });
 tap('play', () => run(false)); tap('again', () => run(false)); tap('fresh', () => { au.sfx.tap(); show('ask'); }); tap('askY', () => run(true)); tap('askN', () => { au.sfx.tap(); show('ask', false); }); tap('toTitle', () => { au.sfx.tap(); goTitle(); }); tap('done', () => { if (S.on && mode === 'sculpt') { au.sfx.tap(); S.resolve(); } });
-tap('round', respec); tap('view', () => { au.sfx.tap(); setView(!save.min); store(); if (mode === 'sculpt') setCam(...sculptCam(), 3.5); }); tap('goal', () => { au.sfx.tap(); openPick(); }); tap('pickX', () => { au.sfx.tap(); save.goal = ''; store(); show('pick', false); drawGoal(); }); for (const b of $('parts').children) b.addEventListener('click', () => { au.unlock(); if (S.on) { au.sfx.tap(); selectPart(b.dataset.p); } });
+tap('home', () => { if (!S.on || S.rounding) return; au.sfx.tap(); saveRun(); location.reload(); }); tap('round', respec); tap('view', () => { au.sfx.tap(); setView(!save.min); store(); if (mode === 'sculpt') setCam(...sculptCam(), 3.5); }); tap('goal', () => { au.sfx.tap(); openPick(); }); tap('pickX', () => { au.sfx.tap(); save.goal = ''; store(); show('pick', false); drawGoal(); }); for (const b of $('parts').children) b.addEventListener('click', () => { au.unlock(); if (S.on) { au.sfx.tap(); selectPart(b.dataset.p); } });
 tap('snd', () => { const m = $('snd').classList.toggle('off'); au.setMuted(m); });
 tap('zukanBtn', () => {
   au.sfx.tap(); $('spl').replaceChildren(...Object.keys(SPECIES).slice(1).map((k) => { const s = document.createElement('span'), h = save.sp.includes(k); s.className = h ? '' : 'no'; const b = document.createElement('b'), m = document.createElement('small'); b.textContent = h ? SPECIES[k].name : '？？？'; const q = Object.entries(SPECIES[k].r).sort((x, y) => y[1] - x[1]).map(([t]) => STYLE[t]); m.textContent = q.length > 1 ? q.join('＋') : q[0] + ' だけ'; s.append(b, m); return s; }));
@@ -779,6 +792,6 @@ function loop(t) {
 }
 goTitle(); tick(0.016); draw();
 document.fonts?.ready.then(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450); });
-if (DEV) window.G = { WAZA, can, setView, stats, ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
+if (DEV) window.G = { useSlot, WAZA, can, setView, stats, ink, shape, PATHS, FOES, agile, dodge, impact, GROW, openPick, limbAxis, clock: () => now, Egg, crackEgg, styles, setSpecies, look, tech: (t) => tech(t), newMark: (k) => { newMark(); if (k) { B.mk = { k, p: null, a: 0, n: 0, need: 2, spin: 0 }; drawMark(true); } }, screenOf: (p) => { const i = clay.nearest(...PART[p].at), q = clay.anchor(i, V(0, 0, 0)); clay.mesh.updateWorldMatrix(true, false); return toScreen(q.applyMatrix4(clay.mesh.matrixWorld)); }, G, B, S, feats, selectPart, PARTS, clay, heroS, foeS, P, spawnFoe, tick, draw, setCam, MATS, get foe() { return foe; }, get mode() { return mode; }, renderer, save, levelUp };
 if (!DEV) requestAnimationFrame((t) => { last = t; loop(t + 1); });
 addEventListener('resize', () => { if (mode === 'battle') setCam(...battleCam(), 3); else if (mode === 'sculpt') setCam(...sculptCam(), 3.5); else if (mode === 'title') setCam(...titleCam(), 2); });

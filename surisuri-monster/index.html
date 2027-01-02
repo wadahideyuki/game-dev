@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -23,10 +23,9 @@
 <div id="title" class="scr">
   <h1><span>すりすり</span><span>モンスター</span></h1>
   <div class="foot">
-    <p id="best"></p>
+    <div id="slots"></div>
     <button id="play" class="btn big">あそぶ</button>
-    <button id="fresh" class="btn sub">あたらしい たまご</button>
-    <div class="row"><button id="wazaBtn" class="btn sub">わざ</button><button id="zukanBtn" class="btn sub">ずかん</button></div>
+    <div class="row"><button id="fresh" class="btn sub">あたらしい たまご</button><button id="wazaBtn" class="btn sub">わざ</button><button id="zukanBtn" class="btn sub">ずかん</button></div>
   </div>
 </div>
 
@@ -37,6 +36,7 @@
     <div id="near"><span><b></b><em></em></span><span><b></b><em></em></span><span><b></b><em></em></span></div>
     <button id="goal"><b id="goalT"></b><span id="goalN"></span></button>
   </div>
+  <button id="home" aria-label="タイトルへ"><svg viewBox="0 0 24 24"><path d="M3 11.500L12 4l9 7.500M6 10v10h12V10"/></svg><b>タイトル</b></button>
   <button id="view" aria-label="ひょうじの きりかえ"><svg viewBox="0 0 24 24"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.200"/><path class="sl" d="M4 3l16 18"/></svg><b id="viewT">かくす</b></button>
   <div id="guide"><i class="l"></i><i class="t"></i></div>
   <div class="top">
@@ -83,7 +83,7 @@
 
 <div id="ask" class="scr hide">
   <h2>あたらしい たまごに<br>する？</h2>
-  <p>いまの モンスターは ずかんに のこるけど、<br>つづきは そだてられなくなるよ</p>
+  <p>いま えらんでいる セーブの モンスターと<br>いれかわるよ（ずかんには のこるよ）</p>
   <div class="foot"><button id="askN" class="btn big">やめる</button><button id="askY" class="btn sub">たまごに する</button></div>
 </div>
 
@@ -112,6 +112,6 @@ addEventListener('error', function (e) {
   l.firstChild.textContent = /WebGL/.test(e.message) ? 'この ブラウザは 3Dに たいおうして いません' : 'よみこみに しっぱいしました';
 }, true);
 </script>
-<script src="game.js?v=24"></script>
+<script src="game.js?v=25"></script>
 </body>
 </html>
