@@ -60,9 +60,9 @@ export function openShape(raw, U) {
 }
 export class Ink {
   constructor() { this.pts = []; this.last = null; this.live = false; }
-  start(x, y) { this.pts = [[x, y]]; this.live = true; this.t = 0; this.rub = false; this.cor = 0; this.ci = 0; this.len = 0; }
+  start(x, y) { this.pts = [[x, y, performance.now()]]; this.live = true; this.t = 0; this.rub = false; this.cor = 0; this.ci = 0; this.len = 0; }
   add(x, y, U) { // 描いている途中: 角の数と、往復こすり(ほぼ真後ろへの折り返し)かどうかを見ておく
-    if (!this.live) return; const P = this.pts, q = P[P.length - 1], d = Math.hypot(x - q[0], y - q[1]); if (d < Math.max(5, U * 0.012)) return; P.push([x, y]); this.len += d; const n = P.length - 1, k = 4;
+    if (!this.live) return; const P = this.pts, q = P[P.length - 1], d = Math.hypot(x - q[0], y - q[1]); if (d < Math.max(5, U * 0.012)) return; P.push([x, y, performance.now()]); this.len += d; const n = P.length - 1, k = 4;
     if (n - this.ci >= 5 && n >= k * 2) { const a = P[n - 2 * k], b = P[n - k], t = Math.abs(wrap(Math.atan2(y - b[1], x - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]))) * D; if (t > 50) { this.ci = n; this.cor++; if (t > 163) this.rub = true; } }
     if (P.length > 900) this.rub = true;
   }

@@ -167,7 +167,7 @@ export class Fx {
       this.o.position.copy(d.p); this.o.rotation.copy(d.r); this.o.scale.setScalar(Math.max(0.0001, d.s)); this.o.updateMatrix(); this.deb.setMatrixAt(i, this.o.matrix);
     });
     this.deb.instanceMatrix.needsUpdate = true;
-    for (const m of this.slashes) if (m.visible) { m.userData.t += dt / 0.24; m.material.uniforms.k.value = m.userData.t; if (m.userData.t >= 1) m.visible = false; }
+    for (const m of this.slashes) if (m.visible) { m.userData.t += dt / 0.1; m.material.uniforms.k.value = m.userData.t; if (m.userData.t >= 1) m.visible = false; }
     for (const r of this.rings) if (r.visible) { const u = r.userData; u.t += dt; const k = u.t / u.d; if (k >= 1) { r.visible = false; continue; } r.scale.setScalar(0.2 + u.s * (1 - (1 - k) ** 3)); r.material.opacity = (1 - k) * 0.9; }
   }
 }

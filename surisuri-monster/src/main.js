@@ -486,12 +486,15 @@ function strike(ang, flicked) {
 }
 function breakMark(c, col) { au.sfx.brk(); if (B.tut >= 0) { fx.ring(c, col, 3, 0.3, false, cam); num(heroC().add(V(0, 1.3, 0)), 'できた！', 'tx'); B.gauge = 0; B.mk = null; if (++B.tut >= TUT.length) endTut(); else newMark(); return; } fx.ring(c, col, 3, 0.3, false, cam); B.brk++; if (B.brk % 4 === 0 && !isWeak()) { cancelFoe(); B.stun = 1.5; B.next = 0.5; flash(0.3, '#ffe9a8'); call('ダウン！', '#ffd23c', 0.9, 'じかんが とまった！ すきに こすれ！'); } newMark(); }
 // --- 形を描く大技: 時間がかかる形ほど大ダメージ ---
-function drawInk() { const on = mode === 'battle' && B.on && ink.live && !ink.rub && B.rush <= 0 && ink.len > 30, e = $('ink'); e.style.display = on ? 'block' : 'none'; if (on) e.lastElementChild.setAttribute('points', ink.pts.map((p) => p.map(Math.round).join()).join(' ')); }
+function drawInk() { // 指のあと: ふだんはすぐ消える。お手本の形を描いている間だけ、閉じる場所がわかるように残す
+  const on = mode === 'battle' && B.on && ink.live && !ink.rub && !threat() && B.rush <= 0 && ink.len > 30, e = $('ink'), keep = on && SHAPES[B.mk?.k] ? 1e9 : ink.cor > 0 && can('tri') ? 350 : 90, t = performance.now(), L = on ? ink.pts.filter((p) => t - p[2] < keep) : [];
+  e.style.display = L.length > 1 ? 'block' : 'none'; if (L.length > 1) e.lastElementChild.setAttribute('points', L.map((p) => Math.round(p[0]) + ',' + Math.round(p[1])).join(' '));
+}
 const stamps = [], stampGeo = {};
 function stamp(k, hit) { // 描いた形が光って敵にぶつかる
   const g = (stampGeo[k] ||= PATHS[k].flatMap((path) => path.slice(1).flatMap((b, i) => { const a = path[i], A = V(a[0], -a[1], 0), q = V(b[0], -b[1], 0); return [new THREE.TubeGeometry(new THREE.LineCurve3(A, q), 1, 0.085, 8), new THREE.SphereGeometry(0.085, 8, 6).translate(q.x, q.y, 0)]; }))), G3 = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(SHAPES[k].color).multiplyScalar(2.4), transparent: true }); for (const x of g) G3.add(new THREE.Mesh(x, m)); scene.add(G3); stamps.push({ G3, m, t: 0, hit });
 }
-function stepStamps(dt) { for (let i = stamps.length; i--; ) { const s = stamps[i]; s.t += dt; const k = Math.min(1, s.t / 0.26), e = k * k, z = Math.max(0, (s.t - 0.26) / 0.3), c = foeC(); c.z += 1.1; s.G3.position.lerpVectors(heroC().add(V(0, 0.9, 0.3)), c, e); s.G3.scale.setScalar(lerp(0.35, 1.5, e) * (1 + z * 1.1)); s.G3.lookAt(cam.position); s.G3.rotateZ((1 - e) * 5); s.m.opacity = 1 - z; if (k >= 1 && s.hit) { s.hit(); s.hit = null; } if (z >= 1) { scene.remove(s.G3); s.m.dispose(); stamps.splice(i, 1); } } }
+function stepStamps(dt) { for (let i = stamps.length; i--; ) { const s = stamps[i]; s.t += dt; const k = Math.min(1, s.t / 0.26), e = k * k, z = Math.max(0, (s.t - 0.26) / 0.16), c = foeC(); c.z += 1.1; s.G3.position.lerpVectors(heroC().add(V(0, 0.9, 0.3)), c, e); s.G3.scale.setScalar(lerp(0.35, 1.5, e) * (1 + z * 1.1)); s.G3.lookAt(cam.position); s.G3.rotateZ((1 - e) * 5); s.m.opacity = 1 - z; if (k >= 1 && s.hit) { s.hit(); s.hit = null; } if (z >= 1) { scene.remove(s.G3); s.m.dispose(); stamps.splice(i, 1); } } }
 function shape(k) {
   if (!B.on || B.over || threat() || B.rush > 0 || B.hurt > 0 || (B.dg && !inAir())) return; if (!can(k)) return locked(k); know(k); const T = SHAPES[k], m = B.mk, hit = m && m.k === k && !threat(); hint(''); B.miss = 0; B.last = 0; B.combo++;
   B.rep = B.lastT === k ? B.rep + 1 : 0; B.lastT = k; const tired = Math.max(0.35, 0.75 ** B.rep);
